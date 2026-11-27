@@ -1,5 +1,5 @@
 /* GIF 만들기 서비스 워커: 앱 셸 사전 캐시, 버전별 캐시 정리, 내비게이션 캐시 우선 */
-const CACHE_VERSION = 'gif-maker-v2';
+const CACHE_VERSION = 'gif-maker-v3';
 const PRECACHE_URLS = [
   './',
   './index.html',
