@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <title>GIF 만들기</title>
+
+  <!-- Tailwind CSS (빌드 산출물, 오프라인 캐시 대상) -->
+  <link rel="stylesheet" href="./app.css" />
+
+  <!-- 홈 화면 앱(PWA) -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-title" content="GIF 만들기" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- iOS Safari 슬라이더, Safe Area 및 터치 보조 스타일 -->
+  <style>
+    html, body {
+      background-color: #000000;
+      color: #f5f5f7;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .safe-shell {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+      padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 640px) {
+      .safe-shell {
+        padding-top: 1.1rem;
+        padding-bottom: 1.35rem;
+      }
+    }
+
+    /* iOS 다크모드 노란색 레인지 슬라이더 */
+    input[type="range"].ios-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+      background: #3a3a3c;
+      cursor: pointer;
+    }
+
+    input[type="range"].ios-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      background: #ffd60a;
+      border: 2px solid #000000;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"].ios-slider:active::-webkit-slider-thumb {
+      transform: scale(1.14);
+    }
+
+    input[type="range"].ios-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #ffd60a;
+      border: 2px solid #000000;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+
+    .touch-none-strict {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-[100dvh] bg-iosBg sm:bg-[radial-gradient(ellipse_at_top,_#1c1c24_0%,_#000000_72%)] text-iosText flex items-start sm:items-center justify-center sm:py-6">
+
+  <!-- 모바일 전체 화면 / 데스크톱 중앙 아이폰 프레임 -->
+  <div class="safe-shell w-full max-w-[430px] min-h-[100dvh] sm:min-h-0 bg-iosBg sm:rounded-[38px] sm:border sm:border-white/[0.14] sm:shadow-[0_28px_90px_rgba(0,0,0,0.9)] flex flex-col px-4 gap-2.5 relative overflow-x-hidden">
+
+    <!-- 데스크톱 전용 상단 노치 장식 -->
+    <div class="hidden sm:block w-24 h-1.5 rounded-full bg-white/15 mx-auto -mt-1 mb-0.5"></div>
+
+    <!-- 상단 헤더 바 -->
+    <header class="flex items-center justify-between h-11 shrink-0">
+      <button
+        id="resetBtn"
+        type="button"
+        aria-label="초기화 및 뒤로"
+        class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-iosText/90 hover:bg-white/10 active:bg-white/15 transition"
+      >
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+
+      <h1 class="text-[18px] font-bold tracking-tight text-iosText select-none">GIF 만들기</h1>
+
+      <button
+        id="helpBtn"
+        type="button"
+        class="flex items-center gap-1.5 px-2.5 py-1.5 -mr-1.5 rounded-full text-[13px] font-medium text-iosSub hover:text-iosText hover:bg-white/10 active:bg-white/15 transition"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+        <span>사용 방법</span>
+      </button>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 flex flex-col gap-2.5">
+
+      <!-- 1. 동영상 미리보기 카드 -->
+      <section class="bg-iosCard border border-white/[0.08] rounded-2xl overflow-hidden shadow-lg">
+        <div
+          id="previewStage"
+          class="relative w-full aspect-[16/10] bg-[#0b0b0d] flex items-center justify-center overflow-hidden cursor-pointer select-none"
+        >
+          <!-- 빈 상태 안내 -->
+          <div id="emptyState" class="flex flex-col items-center justify-center text-center px-6 py-4 gap-2.5">
+            <div class="w-14 h-14 rounded-2xl bg-iosElevated border border-white/[0.08] flex items-center justify-center text-iosYellow shadow-inner">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none" />
+              </svg>
+            </div>
+            <p class="text-[15px] font-semibold text-iosText">사진첩에서 동영상을 선택해 주세요</p>
+            <p class="text-[12px] text-iosSub leading-relaxed">
+              서버 업로드 없이 아이폰 안에서 고화질 변환돼요
+            </p>
+          </div>
+
+          <!-- 네이티브 미리보기 비디오 (iOS 전체화면 전환 차단 필수 속성) -->
+          <video
+            id="previewVideo"
+            playsinline
+            webkit-playsinline
+            muted
+            preload="auto"
+            class="hidden w-full h-full object-contain bg-black"
+          ></video>
+
+          <!-- 중앙 반투명 원형 재생/일시정지 버튼 -->
+          <button
+            id="playOverlayBtn"
+            type="button"
+            aria-label="재생 또는 일시정지"
+            class="hidden absolute inset-0 m-auto w-14 h-14 rounded-full bg-black/55 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xl transition-opacity duration-200"
+          >
+            <svg id="iconPlay" class="w-7 h-7 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="7 5 20 12 7 19 7 5" />
+            </svg>
+            <svg id="iconPause" class="hidden w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="5" width="4" height="14" rx="1" />
+              <rect x="14" y="5" width="4" height="14" rx="1" />
+            </svg>
+          </button>
+
+          <!-- 메모리 주의 배지 (10초 초과 또는 720px / 20fps 설정 시 표시) -->
+          <div
+            id="memoryWarnBadge"
+            class="hidden absolute top-2.5 right-2.5 max-w-[88%] px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/45 backdrop-blur-md text-[11px] font-semibold text-amber-200 flex items-center gap-1.5 shadow-md"
+          >
+            <svg class="w-3.5 h-3.5 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span id="memoryWarnText" class="truncate">메모리 주의</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 구간 자르기 카드 -->
+      <section
+        id="trimmerCard"
+        class="bg-iosCard border border-white/[0.08] rounded-2xl px-3.5 py-3 transition-opacity duration-200 opacity-50 pointer-events-none"
+      >
+        <div class="flex items-center gap-3">
+          <!-- 좌측 필름 아이콘 -->
+          <div class="w-7 h-7 shrink-0 flex items-center justify-center text-iosText/85">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <line x1="7" y1="4" x2="7" y2="20" />
+              <line x1="17" y1="4" x2="17" y2="20" />
+              <line x1="2" y1="9" x2="7" y2="9" />
+              <line x1="2" y1="15" x2="7" y2="15" />
+              <line x1="17" y1="9" x2="22" y2="9" />
+              <line x1="17" y1="15" x2="22" y2="15" />
+            </svg>
+          </div>
+
+          <!-- 우측 썸네일 띠 + 노란 핸들 트랙 -->
+          <div class="flex-1 min-w-0">
+            <div
+              id="trimTrack"
+              class="touch-none-strict relative h-14 w-full rounded-lg bg-iosElevated overflow-hidden"
+            >
+              <!-- 썸네일 캔버스 -->
+              <canvas id="thumbCanvas" class="w-full h-full block"></canvas>
+
+              <!-- 썸네일 추출 중 표시 -->
+              <div
+                id="thumbLoading"
+                class="hidden absolute inset-0 bg-iosElevated/85 flex items-center justify-center text-[11px] text-iosSub"
+              >
+                썸네일 생성 중...
+              </div>
+
+              <!-- 선택 외 영역 마스크 -->
+              <div id="maskLeft" class="absolute inset-y-0 left-0 bg-black/72 pointer-events-none" style="width: 0%;"></div>
+              <div id="maskRight" class="absolute inset-y-0 right-0 bg-black/72 pointer-events-none" style="width: 0%;"></div>
+
+              <!-- 현재 재생 위치 바 (Playhead) -->
+              <div
+                id="playhead"
+                class="hidden absolute inset-y-0 w-[2px] bg-white shadow-[0_0_6px_rgba(255,255,255,0.95)] pointer-events-none z-20"
+                style="left: 0%;"
+              ></div>
+
+              <!-- 노란색 선택 프레임 (가운데 드래그로 통째로 이동) -->
+              <div
+                id="trimWindow"
+                class="touch-none-strict absolute inset-y-0 border-y-[3px] border-iosYellow z-10 cursor-grab active:cursor-grabbing"
+                style="left: 0%; width: 100%;"
+              >
+                <!-- 왼쪽 손잡이 -->
+                <div
+                  id="handleStart"
+                  role="slider"
+                  aria-label="시작 시간 조절"
+                  class="touch-none-strict absolute -left-[2px] -top-[3px] -bottom-[3px] w-4 bg-iosYellow rounded-l-md flex items-center justify-center cursor-ew-resize z-30"
+                >
+                  <div class="absolute -inset-y-2 -left-3.5 -right-2"></div>
+                  <span class="w-[2px] h-5 bg-black/60 rounded-full"></span>
+                </div>
+
+                <!-- 오른쪽 손잡이 -->
+                <div
+                  id="handleEnd"
+                  role="slider"
+                  aria-label="종료 시간 조절"
+                  class="touch-none-strict absolute -right-[2px] -top-[3px] -bottom-[3px] w-4 bg-iosYellow rounded-r-md flex items-center justify-center cursor-ew-resize z-30"
+                >
+                  <div class="absolute -inset-y-2 -left-2 -right-3.5"></div>
+                  <span class="w-[2px] h-5 bg-black/60 rounded-full"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 하단 시간 및 선택 길이 표시 -->
+            <div class="mt-2 flex items-center gap-2 text-[12px] font-semibold tabular-nums">
+              <span id="trimStartText" class="text-iosYellow min-w-[34px]">0:00</span>
+              <div class="relative flex-1 h-1 rounded-full bg-white/10 overflow-hidden">
+                <div id="miniRangeBar" class="absolute inset-y-0 bg-iosYellow/85 rounded-full" style="left: 0%; width: 100%;"></div>
+              </div>
+              <span id="clipLengthPill" class="px-2 py-0.5 rounded-full bg-iosElevated text-[11px] font-medium text-iosText/90 border border-white/[0.06] shrink-0">0.0초</span>
+              <span id="trimEndText" class="text-iosYellow min-w-[34px] text-right">0:00</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 옵션 카드들 -->
+      <section class="flex flex-col gap-2">
+
+        <!-- 1) 속도 (0.5x ~ 2.0x, 0.25x 단위) -->
+        <div class="bg-iosCard border border-white/[0.08] rounded-[14px] px-3.5 py-2.5 flex items-center gap-3">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center text-iosText/85">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 14l4-4" />
+              <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+            </svg>
+          </div>
+          <span class="text-[14px] font-medium text-iosText w-12 shrink-0">속도</span>
+          <div class="flex-1 flex items-center">
+            <input id="speedSlider" type="range" min="0" max="6" step="1" value="2" class="ios-slider" aria-label="속도" />
+          </div>
+          <span id="speedValue" class="text-[14px] font-semibold text-iosText w-12 text-right tabular-nums shrink-0">1.0x</span>
+        </div>
+
+        <!-- 2) 크기 (320 / 480 / 720px) -->
+        <div class="bg-iosCard border border-white/[0.08] rounded-[14px] px-3.5 py-2.5 flex items-center gap-3">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center text-iosText/85">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
+          </div>
+          <span class="text-[14px] font-medium text-iosText w-12 shrink-0">크기</span>
+          <div class="flex-1 flex items-center">
+            <input id="widthSlider" type="range" min="0" max="2" step="1" value="1" class="ios-slider" aria-label="가로 크기" />
+          </div>
+          <span id="widthValue" class="text-[14px] font-semibold text-iosText w-12 text-right tabular-nums shrink-0">480px</span>
+        </div>
+
+        <!-- 3) 프레임 (10 / 15 / 20fps) -->
+        <div class="bg-iosCard border border-white/[0.08] rounded-[14px] px-3.5 py-2.5 flex items-center gap-3">
+          <div class="w-6 h-6 shrink-0 flex items-center justify-center text-iosText/85">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M3 9h18" />
+              <path d="M3 15h18" />
+              <path d="M9 3v18" />
+              <path d="M15 3v18" />
+            </svg>
+          </div>
+          <span class="text-[14px] font-medium text-iosText w-12 shrink-0">프레임</span>
+          <div class="flex-1 flex items-center">
+            <input id="fpsSlider" type="range" min="0" max="2" step="1" value="1" class="ios-slider" aria-label="프레임" />
+          </div>
+          <span id="fpsValue" class="text-[14px] font-semibold text-iosText w-12 text-right tabular-nums shrink-0">15fps</span>
+        </div>
+
+        <!-- 4) 팔레트: [ 프레임별 | 공통 ] 세그먼트 컨트롤 -->
+        <div class="bg-iosCard border border-white/[0.08] rounded-[14px] px-3.5 py-2 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-6 h-6 shrink-0 flex items-center justify-center text-iosText/85">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="13.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                <circle cx="17.5" cy="10.5" r="1" fill="currentColor" stroke="none" />
+                <circle cx="8.5" cy="7.5" r="1" fill="currentColor" stroke="none" />
+                <circle cx="6.5" cy="12.5" r="1" fill="currentColor" stroke="none" />
+                <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C22 6.01 17.52 2 12 2z" />
+              </svg>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <span class="text-[14px] font-medium text-iosText leading-tight">팔레트</span>
+              <span id="paletteHint" class="text-[11px] text-iosSub truncate">고화질 · 피부/배경 선명</span>
+            </div>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="팔레트 방식 선택"
+            class="bg-iosElevated p-1 rounded-full border border-white/[0.07] flex items-center shrink-0"
+          >
+            <button
+              id="paletteLocalBtn"
+              type="button"
+              data-palette="local"
+              class="px-3 py-1 rounded-full text-[12.5px] font-semibold transition-all bg-iosYellow text-black shadow-sm"
+            >
+              프레임별
+            </button>
+            <button
+              id="paletteGlobalBtn"
+              type="button"
+              data-palette="global"
+              class="px-3 py-1 rounded-full text-[12.5px] font-semibold transition-all text-iosSub hover:text-iosText"
+            >
+              공통
+            </button>
+          </div>
+        </div>
+
+        <!-- 5) 디더링: [ 끄기 | 약하게 | 보통 ] 3단계 세그먼트 컨트롤 -->
+        <div class="bg-iosCard border border-white/[0.08] rounded-[14px] px-3.5 py-2 flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-6 h-6 shrink-0 flex items-center justify-center text-iosText/85">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="6" r="1.5" fill="currentColor" stroke="none" />
+                <circle cx="12" cy="6" r="1.5" fill="currentColor" stroke="none" />
+                <circle cx="18" cy="6" r="1.5" fill="currentColor" stroke="none" />
+                <circle cx="9" cy="12" r="1.5" fill="currentColor" stroke="none" />
+                <circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none" />
+                <circle cx="6" cy="18" r="1.5" fill="currentColor" stroke="none" />
+                <circle cx="12" cy="18" r="1.5" fill="currentColor" stroke="none" />
+                <circle cx="18" cy="18" r="1.5" fill="currentColor" stroke="none" />
+              </svg>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <span class="text-[14px] font-medium text-iosText leading-tight">디더링</span>
+              <span id="ditherHint" class="text-[11px] text-iosSub truncate">2×2 미세 · 격자 최소화</span>
+            </div>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="디더링 강도 선택"
+            class="bg-iosElevated p-1 rounded-full border border-white/[0.07] flex items-center shrink-0"
+          >
+            <button
+              id="ditherOffBtn"
+              type="button"
+              data-dither="off"
+              class="px-2.5 py-1 rounded-full text-[12px] font-semibold transition-all text-iosSub hover:text-iosText"
+            >
+              끄기
+            </button>
+            <button
+              id="ditherWeakBtn"
+              type="button"
+              data-dither="weak"
+              class="px-2.5 py-1 rounded-full text-[12px] font-semibold transition-all bg-iosYellow text-black shadow-sm"
+            >
+              약하게
+            </button>
+            <button
+              id="ditherMediumBtn"
+              type="button"
+              data-dither="medium"
+              class="px-2.5 py-1 rounded-full text-[12px] font-semibold transition-all text-iosSub hover:text-iosText"
+            >
+              보통
+            </button>
+          </div>
+        </div>
+
+        <!-- 6) Loop: [ 반복 | 왕복 ] 세그먼트 컨트롤 -->
+        <div class="bg-iosCard border border-white/[0.08] rounded-[14px] px-3.5 py-2 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-6 h-6 shrink-0 flex items-center justify-center text-iosText/85">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="17 1 21 5 17 9" />
+                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                <polyline points="7 23 3 19 7 15" />
+                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+              </svg>
+            </div>
+            <span class="text-[14px] font-medium text-iosText truncate">Loop</span>
+          </div>
+
+          <div
+            role="radiogroup"
+            aria-label="반복 방식 선택"
+            class="bg-iosElevated p-1 rounded-full border border-white/[0.07] flex items-center shrink-0"
+          >
+            <button
+              id="modeLoopBtn"
+              type="button"
+              data-mode="loop"
+              class="px-4 py-1 rounded-full text-[12.5px] font-semibold transition-all bg-iosYellow text-black shadow-sm"
+            >
+              반복
+            </button>
+            <button
+              id="modeBoomerangBtn"
+              type="button"
+              data-mode="boomerang"
+              class="px-4 py-1 rounded-full text-[12.5px] font-semibold transition-all text-iosSub hover:text-iosText"
+            >
+              왕복
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 예상 용량 표시줄 (범위 표기) -->
+      <section class="bg-iosCard/85 border border-white/[0.07] rounded-[12px] px-3.5 py-2 flex items-center justify-between gap-2 text-[12.5px]">
+        <div class="flex items-center gap-1.5 text-iosSub min-w-0">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-iosYellow shrink-0"></span>
+          <span id="estSizeLabel" class="truncate tabular-nums">예상 용량: 동영상을 선택해 주세요</span>
+        </div>
+        <span id="estDurationNote" class="text-[11.5px] text-iosSub tabular-nums shrink-0"></span>
+      </section>
+
+      <!-- 5. 하단 메인 액션 버튼 -->
+      <section class="mt-auto pt-0.5 flex flex-col gap-2">
+        <button
+          id="convertBtn"
+          type="button"
+          disabled
+          class="w-full py-3.5 rounded-[14px] bg-iosBlue text-white text-[16px] font-bold tracking-tight shadow-lg shadow-iosBlue/25 active:scale-[0.99] transition disabled:opacity-35 disabled:cursor-not-allowed disabled:active:scale-100"
+        >
+          GIF 만들기
+        </button>
+
+        <button
+          id="selectVideoBtn"
+          type="button"
+          class="w-full py-3 rounded-[14px] bg-iosElevated border border-white/[0.12] text-iosText text-[15px] font-semibold hover:bg-white/[0.08] active:scale-[0.99] transition"
+        >
+          동영상 선택
+        </button>
+
+        <input id="fileInput" type="file" accept="video/*" class="hidden" />
+      </section>
+    </main>
+  </div>
+
+  <!--
+    캡처 전용 숨김 <video>
+    iOS Safari에서 requestVideoFrameCallback이 정상 발동하려면 display:none 대신
+    뷰포트 내에 2x2 극소 크기로 렌더링 상태를 유지해야 한다.
+  -->
+  <video
+    id="extractVideo"
+    playsinline
+    webkit-playsinline
+    muted
+    preload="auto"
+    class="fixed top-0 left-0 w-[2px] h-[2px] opacity-[0.001] pointer-events-none -z-10"
+  ></video>
+
+  <!-- ==================== 변환 진행률 모달 ==================== -->
+  <div
+    id="progressModal"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center px-5"
+  >
+    <div class="w-full max-w-[360px] bg-iosCard border border-white/[0.12] rounded-3xl p-6 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-iosYellow animate-pulse"></span>
+          <h2 class="text-[16px] font-bold text-iosText">GIF 변환 중</h2>
+        </div>
+        <span id="progressPercent" class="text-[15px] font-bold text-iosYellow tabular-nums">0%</span>
+      </div>
+
+      <!-- 진행률 막대 -->
+      <div class="w-full h-2.5 rounded-full bg-iosElevated overflow-hidden">
+        <div
+          id="progressBarFill"
+          class="h-full rounded-full bg-gradient-to-r from-iosYellow to-iosBlue transition-[width] duration-150"
+          style="width: 0%;"
+        ></div>
+      </div>
+
+      <!-- 단계 및 세부 상태 -->
+      <div class="flex flex-col gap-1">
+        <p id="progressStage" class="text-[13.5px] font-semibold text-iosText">준비 중...</p>
+        <p id="progressDetail" class="text-[12px] text-iosSub tabular-nums">인코더와 워커를 초기화하고 있어요.</p>
+      </div>
+
+      <!-- 화면 유지 안내 (iOS PWA WakeLock 미지원 버전 대비 상시 표기) -->
+      <div class="rounded-2xl bg-amber-500/10 border border-amber-400/25 px-3.5 py-2.5 flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5" />
+          <line x1="12" y1="1" x2="12" y2="3" />
+          <line x1="12" y1="21" x2="12" y2="23" />
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+          <line x1="1" y1="12" x2="3" y2="12" />
+          <line x1="21" y1="12" x2="23" y2="12" />
+        </svg>
+        <p class="text-[12px] text-amber-100/90 leading-snug">
+          <strong class="font-semibold text-amber-200">변환 중에는 화면을 켜 두세요.</strong> 안정적인 캡처를 위해 0.5배속으로 정밀 추출해요.
+        </p>
+      </div>
+
+      <button
+        id="cancelConvertBtn"
+        type="button"
+        class="w-full py-2.5 rounded-xl bg-iosElevated border border-white/[0.1] text-[14px] font-semibold text-iosText/90 hover:bg-white/10 active:scale-[0.99] transition"
+      >
+        취소
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 결과 미리보기 모달 ==================== -->
+  <div
+    id="resultModal"
+    class="hidden fixed inset-0 z-50 bg-black/84 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+  >
+    <div class="w-full max-w-[430px] max-h-[94dvh] overflow-y-auto bg-iosCard border-t sm:border border-white/[0.12] rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.35rem,env(safe-area-inset-bottom))] shadow-2xl flex flex-col gap-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-col gap-1 min-w-0">
+          <h2 class="text-[17px] font-bold text-iosText leading-tight">GIF 완성</h2>
+          <span
+            id="metaPipelineBadge"
+            class="inline-flex items-center self-start max-w-full truncate px-2.5 py-0.5 rounded-full bg-iosBlue/15 border border-iosBlue/35 text-[11px] font-semibold text-sky-300"
+          >
+            OffscreenCanvas · rVFC 0.5x · 프레임별
+          </span>
+        </div>
+        <button
+          id="closeResultBtn"
+          type="button"
+          aria-label="닫기"
+          class="w-8 h-8 shrink-0 rounded-full bg-iosElevated flex items-center justify-center text-iosSub hover:text-iosText"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 완성된 GIF 이미지 + 백업 저장 팁 -->
+      <div class="flex flex-col gap-2">
+        <div class="w-full bg-black rounded-2xl border border-white/[0.08] overflow-hidden flex items-center justify-center max-h-[40dvh]">
+          <img
+            id="resultGifImg"
+            alt="완성된 GIF 미리보기"
+            class="max-w-full max-h-[40dvh] object-contain"
+          />
+        </div>
+        <p class="text-[12px] text-iosSub text-center leading-snug px-1">
+          팁: 위 이미지를 길게 눌러 <strong class="text-iosText font-semibold">"사진 앱에 저장"</strong>으로도 저장할 수 있어요.
+        </p>
+      </div>
+
+      <!-- 결과 메타데이터 배지들 -->
+      <div class="flex flex-wrap items-center justify-center gap-1.5 text-[12px] tabular-nums">
+        <span id="metaSize" class="px-2.5 py-1 rounded-full bg-iosElevated border border-white/[0.08] font-bold text-iosYellow">0 MB</span>
+        <span id="metaDims" class="px-2.5 py-1 rounded-full bg-iosElevated border border-white/[0.08] text-iosText">0 × 0</span>
+        <span id="metaFrames" class="px-2.5 py-1 rounded-full bg-iosElevated border border-white/[0.08] text-iosText">0프레임</span>
+        <span id="metaElapsed" class="px-2.5 py-1 rounded-full bg-iosElevated border border-white/[0.08] text-iosSub">0.0초 소요</span>
+        <span id="metaMode" class="px-2.5 py-1 rounded-full bg-iosElevated border border-white/[0.08] text-iosSub">반복 · 약하게</span>
+      </div>
+
+      <!-- 5MB 초과 시 용량 줄이기 안내 -->
+      <div
+        id="largeSizeHint"
+        class="hidden rounded-2xl bg-amber-500/10 border border-amber-400/25 px-3.5 py-2.5 text-[12px] text-amber-200 leading-relaxed"
+      >
+        파일 용량이 5MB를 넘었어요. 아래 <strong class="font-semibold text-amber-100">'옵션 다시 조정'</strong>을 눌러 크기·프레임을 낮추거나 팔레트를 <strong class="font-semibold text-amber-100">'공통'</strong>으로 바꾸면 용량을 줄일 수 있어요.
+      </div>
+
+      <!-- 저장/공유 및 재조정 버튼 -->
+      <div class="flex flex-col gap-2 pt-0.5">
+        <button
+          id="shareSaveBtn"
+          type="button"
+          class="w-full py-3.5 rounded-[14px] bg-iosBlue text-white text-[15px] font-bold flex items-center justify-center gap-2 shadow-lg shadow-iosBlue/25 active:scale-[0.99] transition"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+            <polyline points="16 6 12 2 8 6" />
+            <line x1="12" y1="2" x2="12" y2="15" />
+          </svg>
+          <span>사진첩 저장 / 공유</span>
+        </button>
+
+        <button
+          id="tweakAgainBtn"
+          type="button"
+          class="w-full py-3 rounded-[14px] bg-iosElevated border border-white/[0.1] text-iosText text-[14px] font-semibold hover:bg-white/10 active:scale-[0.99] transition"
+        >
+          옵션 다시 조정
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 사용 방법 바텀 시트 ==================== -->
+  <div
+    id="helpModal"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+  >
+    <div class="w-full max-w-[430px] max-h-[88dvh] overflow-y-auto bg-iosCard border-t sm:border border-white/[0.12] rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl flex flex-col gap-4">
+      <div class="w-10 h-1 rounded-full bg-white/20 mx-auto sm:hidden"></div>
+
+      <div class="flex items-center justify-between">
+        <h2 class="text-[17px] font-bold text-iosText">사용 방법 및 화질 팁</h2>
+        <button
+          id="closeHelpBtn"
+          type="button"
+          aria-label="닫기"
+          class="w-8 h-8 rounded-full bg-iosElevated flex items-center justify-center text-iosSub hover:text-iosText"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <ol class="flex flex-col gap-3 text-[13.5px] leading-relaxed text-iosSub">
+        <li class="flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-iosYellow/15 text-iosYellow font-bold text-[12px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <span><strong class="text-iosText">동영상 선택</strong>을 눌러 사진첩에서 영상을 불러오세요. 영상은 서버로 올라가지 않고 기기 안에서 바로 스트리밍 변환됩니다.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-iosYellow/15 text-iosYellow font-bold text-[12px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <span>썸네일 띠의 <strong class="text-iosYellow">노란 손잡이</strong>로 구간(권장 10초 이내)을 자르세요. 노란 테두리 가운데를 끌면 구간 통째로 이동할 수 있어요.</span>
+        </li>
+        <li class="flex gap-3">
+          <span class="w-6 h-6 rounded-full bg-iosYellow/15 text-iosYellow font-bold text-[12px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <span>속도·크기·프레임·팔레트·디더링·반복 방식을 맞춘 뒤 <strong class="text-iosBlue">GIF 만들기</strong>를 누르세요.</span>
+        </li>
+      </ol>
+
+      <!-- 노이즈 최소화 화질 팁 -->
+      <div class="rounded-2xl bg-iosElevated/80 border border-white/[0.08] p-3.5 flex flex-col gap-1.5">
+        <p class="text-[13px] font-semibold text-iosYellow">깨끗한 피부·배경 톤 유지 팁</p>
+        <p class="text-[12.5px] text-iosSub leading-relaxed">
+          베이지 배경이나 피부 톤에 점·격자 노이즈가 보이면 <strong class="text-iosText">팔레트: 프레임별</strong>을 유지하고 <strong class="text-iosText">디더링: 끄기 또는 약하게</strong>를 선택해 보세요. 용량을 더 줄이고 싶을 때만 <strong class="text-iosText">공통</strong> 팔레트로 바꾸면 됩니다.
+        </p>
+      </div>
+
+      <!-- 사진첩 저장 백업 안내 -->
+      <div class="rounded-2xl bg-iosElevated/80 border border-white/[0.08] p-3.5 flex flex-col gap-1.5">
+        <p class="text-[13px] font-semibold text-iosText">사진첩 저장 방법</p>
+        <p class="text-[12.5px] text-iosSub leading-relaxed">
+          완성 화면의 <strong class="text-iosText">'사진첩 저장 / 공유'</strong> 버튼에서 <strong class="text-iosText">'이미지 저장'</strong>을 누르거나, 완성된 GIF 이미지를 <strong class="text-iosYellow">길게 눌러 "사진 앱에 저장"</strong>을 선택할 수 있어요.
+        </p>
+      </div>
+
+      <!-- HDR 영상 테스트 안내 -->
+      <div class="rounded-2xl bg-amber-500/10 border border-amber-400/25 p-3.5 flex flex-col gap-1.5">
+        <p class="text-[13px] font-semibold text-amber-200">아이폰 HDR 영상 참고 사항</p>
+        <p class="text-[12.5px] text-amber-100/80 leading-relaxed">
+          아이폰 사진첩에서 선택하면 보통 호환 SDR 형식으로 자동 변환되지만, 기종·iOS 버전이나 '파일' 앱 원본 HDR(.mov)에 따라 밝기·색감이 다르게 보일 수 있어요. 실제 HDR 영상으로 한 번 확인해 보시는 것을 권장합니다.
+        </p>
+      </div>
+
+      <button
+        id="confirmHelpBtn"
+        type="button"
+        class="w-full py-3 rounded-[14px] bg-iosBlue text-white text-[15px] font-bold active:scale-[0.99] transition"
+      >
+        확인
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 인앱 토스트 알림 (alert 대체) ==================== -->
+  <div
+    id="toastEl"
+    class="pointer-events-none fixed top-[max(1rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[60] max-w-[380px] w-[calc(100%-2rem)] px-4 py-2.5 rounded-2xl bg-[#2c2c2e]/95 border border-white/15 backdrop-blur-md shadow-2xl text-[13px] font-medium text-iosText text-center opacity-0 -translate-y-2 transition-all duration-200"
+  ></div>
+
+  <!-- ==================== 메인 애플리케이션 로직 (ES Module) ==================== -->
+  <script type="module">
+    /**
+     * 아이폰 전용 서버리스 고화질 GIF 웹앱
+     *
+     * 핵심 아키텍처:
+     * 1. 팔레트 모드:
+     *    - 'local' (프레임별, 기본값): 매 프레임마다 gifenc rgb565 256색 로컬 팔레트 생성 -> 피부/베이지 톤 노이즈 제거
+     *    - 'global' (공통): 구간 전체 균등 6프레임 저해상도 샘플링으로 단일 rgb565 256색 팔레트 생성 -> 용량 절감
+     * 2. 3단계 디더링 (Uint8ClampedArray로 음수 언더플로우 하얀 점 원천 차단):
+     *    - 'off' (끄기): 디더링 없음
+     *    - 'weak' (약하게, 기본값): Bayer 2x2 Ordered 디더링 (±6) -> 480px 확대 시 모기장 격자 제거
+     *    - 'medium' (보통): Bayer 4x4 Ordered 디더링 (±10)
+     * 3. OffscreenCanvas + createImageBitmap 워커 파이프라인 (구형 iOS 자동 폴백):
+     *    - 메인 스레드에서 createImageBitmap(video) -> [bitmap] Transfer -> 워커 OffscreenCanvas(high smoothing) drawImage -> 즉시 bitmap.close()
+     *    - 미지원/실패 시 메인 스레드 <canvas>(high smoothing) + ImageData.data.buffer Transfer 폴백 (워커 실패 시 메인 스레드 인코딩 폴백)
+     * 4. 0.5x 재생 rVFC 캡처 + VFR mediaTime 동기화:
+     *    - 캡처 시 video.playbackRate = 0.5로 재생해 iOS 프레임 드롭 방지
+     *    - metadata.mediaTime 기준 (speed / fps) 간격으로 샘플링, trimStart - 0.02 이전 잔여 프레임 무시
+     * 5. 히스테리시스 워커 백프레셔:
+     *    - 대기 중 프레임(inFlight) >= 4 일시정지 -> inFlight <= 1까지 비워지면 재개
+     * 6. 왕복(부메랑) 1바이트 인덱스 캐싱:
+     *    - 반복 모드: 즉시 스트리밍 후 버퍼 폐기
+     *    - 왕복 모드: Uint8Array 인덱스(프레임별 팔레트 시 256색 팔레트 포함)만 캐싱 후 역순 기록
+     */
+
+    // ---------------------------------------------------------
+    // 1. 설정 상수 및 전역 상태
+    // ---------------------------------------------------------
+    const SPEED_STOPS = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+    const WIDTH_STOPS = [320, 480, 720];
+    const FPS_STOPS = [10, 15, 20];
+
+    const MIN_TRIM_SEC = 0.5;
+    const RECOMMENDED_MAX_SEC = 10.0;
+    const MAX_TOTAL_FRAMES = 300;
+    const THUMB_COUNT = 8;
+    const PALETTE_SAMPLE_COUNT = 6;
+    const PALETTE_MAX_WIDTH = 200;
+    const HIGH_SIZE_WARN_BYTES = 5 * 1024 * 1024; // 5MB
+    const GIFENC_URL = new URL('./vendor/gifenc.esm.js', document.baseURI).href;
+    const MIN_CAPTURE_RATIO = 0.9;                // 예상 프레임의 90% 미만이면 실패 처리
+    const MSG_INTERRUPTED = '앱을 벗어나 변환이 중단됐어요. 화면을 켜 둔 채 다시 시도해 주세요.';
+    const MSG_INCOMPLETE = '프레임을 끝까지 캡처하지 못해 변환을 중단했어요. 화면을 켜 둔 채 다시 시도해 주세요.';
+    const CAPTURE_PLAYBACK_RATE = 0.5;            // 0.5x 정밀 캡처 배속
+    const BACKPRESSURE_HIGH = 4;                  // >= 4 일시정지
+    const BACKPRESSURE_LOW = 1;                   // <= 1 재개 (히스테리시스)
+
+    // Bayer 2x2 (약하게: ±6, 평균 0)
+    const BAYER_2X2_WEAK = new Int8Array([
+      -6,  2,
+       6, -2,
+    ]);
+
+    // Bayer 4x4 (보통: ±10, 평균 0)
+    const BAYER_4X4_MEDIUM = new Int8Array([
+      -10,  1, -7,  3,
+        6, -5,  9, -2,
+       -6,  5, -9,  2,
+       10, -1,  7, -3,
+    ]);
+
+    const DITHER_LABELS = {
+      off: '끄기',
+      weak: '약하게',
+      medium: '보통',
+    };
+
+    const DITHER_HINTS = {
+      off: '노이즈 없음 · 가장 깔끔',
+      weak: '2×2 미세 · 격자 최소화',
+      medium: '4×4 부드러운 그라데이션',
+    };
+
+    const PALETTE_LABELS = {
+      local: '프레임별',
+      global: '공통',
+    };
+
+    const PALETTE_HINTS = {
+      local: '고화질 · 피부/배경 선명',
+      global: '용량 절감 · 6장 공통색',
+    };
+
+    const state = {
+      videoFile: null,
+      videoUrl: null,
+      duration: 0,
+      videoWidth: 0,
+      videoHeight: 0,
+      trimStart: 0,
+      trimEnd: 0,
+      speed: 1.0,
+      width: 480,
+      fps: 15,
+      paletteMode: 'local',   // 'local' (기본값) | 'global'
+      ditherMode: 'weak',     // 'off' | 'weak' (기본값) | 'medium'
+      loopMode: 'loop',       // 'loop' | 'boomerang'
+      isPlaying: false,
+      isConverting: false,
+      thumbBusy: false,
+      captureStarted: false,
+      interrupted: false,
+      cancelRequested: false,
+      activeAbort: null,
+      gifUrl: null,
+      gifFile: null,
+      mainGifencMod: null,
+    };
+
+    // ---------------------------------------------------------
+    // 2. DOM 요소 참조
+    // ---------------------------------------------------------
+    const el = {
+      resetBtn: document.getElementById('resetBtn'),
+      helpBtn: document.getElementById('helpBtn'),
+      previewStage: document.getElementById('previewStage'),
+      emptyState: document.getElementById('emptyState'),
+      previewVideo: document.getElementById('previewVideo'),
+      extractVideo: document.getElementById('extractVideo'),
+      playOverlayBtn: document.getElementById('playOverlayBtn'),
+      iconPlay: document.getElementById('iconPlay'),
+      iconPause: document.getElementById('iconPause'),
+      memoryWarnBadge: document.getElementById('memoryWarnBadge'),
+      memoryWarnText: document.getElementById('memoryWarnText'),
+
+      trimmerCard: document.getElementById('trimmerCard'),
+      trimTrack: document.getElementById('trimTrack'),
+      thumbCanvas: document.getElementById('thumbCanvas'),
+      thumbLoading: document.getElementById('thumbLoading'),
+      maskLeft: document.getElementById('maskLeft'),
+      maskRight: document.getElementById('maskRight'),
+      playhead: document.getElementById('playhead'),
+      trimWindow: document.getElementById('trimWindow'),
+      handleStart: document.getElementById('handleStart'),
+      handleEnd: document.getElementById('handleEnd'),
+      trimStartText: document.getElementById('trimStartText'),
+      trimEndText: document.getElementById('trimEndText'),
+      clipLengthPill: document.getElementById('clipLengthPill'),
+      miniRangeBar: document.getElementById('miniRangeBar'),
+
+      speedSlider: document.getElementById('speedSlider'),
+      speedValue: document.getElementById('speedValue'),
+      widthSlider: document.getElementById('widthSlider'),
+      widthValue: document.getElementById('widthValue'),
+      fpsSlider: document.getElementById('fpsSlider'),
+      fpsValue: document.getElementById('fpsValue'),
+
+      paletteHint: document.getElementById('paletteHint'),
+      paletteLocalBtn: document.getElementById('paletteLocalBtn'),
+      paletteGlobalBtn: document.getElementById('paletteGlobalBtn'),
+
+      ditherHint: document.getElementById('ditherHint'),
+      ditherOffBtn: document.getElementById('ditherOffBtn'),
+      ditherWeakBtn: document.getElementById('ditherWeakBtn'),
+      ditherMediumBtn: document.getElementById('ditherMediumBtn'),
+
+      modeLoopBtn: document.getElementById('modeLoopBtn'),
+      modeBoomerangBtn: document.getElementById('modeBoomerangBtn'),
+
+      estSizeLabel: document.getElementById('estSizeLabel'),
+      estDurationNote: document.getElementById('estDurationNote'),
+
+      convertBtn: document.getElementById('convertBtn'),
+      selectVideoBtn: document.getElementById('selectVideoBtn'),
+      fileInput: document.getElementById('fileInput'),
+
+      progressModal: document.getElementById('progressModal'),
+      progressPercent: document.getElementById('progressPercent'),
+      progressBarFill: document.getElementById('progressBarFill'),
+      progressStage: document.getElementById('progressStage'),
+      progressDetail: document.getElementById('progressDetail'),
+      cancelConvertBtn: document.getElementById('cancelConvertBtn'),
+
+      resultModal: document.getElementById('resultModal'),
+      closeResultBtn: document.getElementById('closeResultBtn'),
+      resultGifImg: document.getElementById('resultGifImg'),
+      metaPipelineBadge: document.getElementById('metaPipelineBadge'),
+      metaSize: document.getElementById('metaSize'),
+      metaDims: document.getElementById('metaDims'),
+      metaFrames: document.getElementById('metaFrames'),
+      metaElapsed: document.getElementById('metaElapsed'),
+      metaMode: document.getElementById('metaMode'),
+      largeSizeHint: document.getElementById('largeSizeHint'),
+      shareSaveBtn: document.getElementById('shareSaveBtn'),
+      tweakAgainBtn: document.getElementById('tweakAgainBtn'),
+
+      helpModal: document.getElementById('helpModal'),
+      closeHelpBtn: document.getElementById('closeHelpBtn'),
+      confirmHelpBtn: document.getElementById('confirmHelpBtn'),
+
+      toastEl: document.getElementById('toastEl'),
+    };
+
+    // ---------------------------------------------------------
+    // 3. 인라인 Module Web Worker 소스코드
+    //    - OffscreenCanvas(2D, high smoothing) + bitmap.close() 즉시 해제
+    //    - gifenc rgb565 프레임별 로컬 팔레트 / 공통 팔레트 지원
+    //    - Uint8ClampedArray 기반 3단계 디더링 (off / Bayer 2x2 ±6 / Bayer 4x4 ±10)
+    //    - 왕복 모드: 1바이트 인덱스 배열(+로컬 팔레트) 캐싱
+    // ---------------------------------------------------------
+    const WORKER_SOURCE = `
+      let gifenc = null;
+      let gif = null;
+      let globalPalette = null;
+      let cfg = null;
+      let offCanvas = null;
+      let offCtx = null;
+      let cachedFrames = []; // 왕복 모드 전용: [{ index: Uint8Array, palette: array|null }]
+      let encodedCount = 0;
+
+      // Bayer 2x2 (±6, 평균 0)
+      const BAYER_2X2_WEAK = new Int8Array([
+        -6,  2,
+         6, -2
+      ]);
+
+      // Bayer 4x4 (±10, 평균 0)
+      const BAYER_4X4_MEDIUM = new Int8Array([
+        -10,  1, -7,  3,
+          6, -5,  9, -2,
+         -6,  5, -9,  2,
+         10, -1,  7, -3
+      ]);
+
+      async function loadGifenc() {
+        if (gifenc) return gifenc;
+        // 메인 스레드가 자체 호스팅 gifenc(./vendor/gifenc.esm.js) 소스를 앞에 붙여 둔다.
+        if (typeof __GIFENC !== 'undefined' && __GIFENC && typeof __GIFENC.GIFEncoder === 'function') {
+          gifenc = __GIFENC;
+          return gifenc;
+        }
+        throw new Error('Worker gifenc 로드 실패');
+      }
+
+      /**
+       * Uint8ClampedArray에 직접 더해 [0, 255] 범위를 하드웨어 수준으로 안전하게 클램핑한다.
+       * 어두운 픽셀 음수 언더플로우(하얀 점 튐)를 원천 방지한다.
+       */
+      function applyDitherClamped(clampedRgba, width, height, mode) {
+        if (mode === 'off') return;
+        let p = 0;
+        if (mode === 'weak') {
+          for (let y = 0; y < height; y++) {
+            const rowOff = (y & 1) << 1;
+            for (let x = 0; x < width; x++) {
+              const d = BAYER_2X2_WEAK[rowOff | (x & 1)];
+              clampedRgba[p] = clampedRgba[p] + d;
+              clampedRgba[p + 1] = clampedRgba[p + 1] + d;
+              clampedRgba[p + 2] = clampedRgba[p + 2] + d;
+              p += 4;
+            }
+          }
+          return;
+        }
+        if (mode === 'medium') {
+          for (let y = 0; y < height; y++) {
+            const rowOff = (y & 3) << 2;
+            for (let x = 0; x < width; x++) {
+              const d = BAYER_4X4_MEDIUM[rowOff | (x & 3)];
+              clampedRgba[p] = clampedRgba[p] + d;
+              clampedRgba[p + 1] = clampedRgba[p + 1] + d;
+              clampedRgba[p + 2] = clampedRgba[p + 2] + d;
+              p += 4;
+            }
+          }
+        }
+      }
+
+      function encodeRgbaFrame(clampedRgba) {
+        const { width, height, delayMs, boomerang, ditherMode, paletteMode } = cfg;
+        if (ditherMode !== 'off') {
+          applyDitherClamped(clampedRgba, width, height, ditherMode);
+        }
+
+        let framePalette = null;
+        let index = null;
+
+        if (paletteMode === 'local') {
+          // 프레임별 256색 rgb565 로컬 팔레트 -> 부드러운 피부/베이지 톤 색 계단 보존
+          framePalette = gifenc.quantize(clampedRgba, 256, { format: 'rgb565' });
+          index = gifenc.applyPalette(clampedRgba, framePalette, 'rgb565');
+          const frameOpts = encodedCount === 0
+            ? { palette: framePalette, delay: delayMs, repeat: 0 }
+            : { palette: framePalette, delay: delayMs };
+          gif.writeFrame(index, width, height, frameOpts);
+        } else {
+          // 공통 256색 rgb565 팔레트
+          if (!globalPalette) {
+            globalPalette = gifenc.quantize(clampedRgba, 256, { format: 'rgb565' });
+          }
+          index = gifenc.applyPalette(clampedRgba, globalPalette, 'rgb565');
+          const frameOpts = encodedCount === 0
+            ? { palette: globalPalette, delay: delayMs, repeat: 0 }
+            : { delay: delayMs };
+          gif.writeFrame(index, width, height, frameOpts);
+        }
+
+        // 왕복(부메랑) 모드일 때만 1바이트 인덱스 배열(+로컬 팔레트) 보관
+        if (boomerang) {
+          cachedFrames.push({
+            index,
+            palette: paletteMode === 'local' ? framePalette : null
+          });
+        }
+
+        encodedCount += 1;
+        self.postMessage({ type: 'frameDone', encodedCount });
+      }
+
+      self.onmessage = async (event) => {
+        const msg = event.data;
+        try {
+          if (msg.type === 'init') {
+            await loadGifenc();
+            cfg = {
+              width: msg.width,
+              height: msg.height,
+              delayMs: msg.delayMs,
+              boomerang: Boolean(msg.boomerang),
+              ditherMode: msg.ditherMode || 'weak',
+              paletteMode: msg.paletteMode || 'local'
+            };
+            gif = gifenc.GIFEncoder();
+            globalPalette = null;
+            cachedFrames = [];
+            encodedCount = 0;
+
+            // OffscreenCanvas 2D 기능 감지 및 고품질 보간 설정
+            offCanvas = null;
+            offCtx = null;
+            if (typeof OffscreenCanvas !== 'undefined') {
+              try {
+                const c = new OffscreenCanvas(cfg.width, cfg.height);
+                const ctx = c.getContext('2d', { willReadFrequently: true });
+                if (ctx && typeof ctx.drawImage === 'function' && typeof ctx.getImageData === 'function') {
+                  ctx.imageSmoothingEnabled = true;
+                  try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+                  offCanvas = c;
+                  offCtx = ctx;
+                }
+              } catch (_) {
+                offCanvas = null;
+                offCtx = null;
+              }
+            }
+
+            self.postMessage({ type: 'ready', supportsOffscreen: Boolean(offCtx) });
+            return;
+          }
+
+          if (msg.type === 'palette') {
+            const sampleRgba = new Uint8ClampedArray(msg.buffer);
+            globalPalette = gifenc.quantize(sampleRgba, 256, { format: 'rgb565' });
+            self.postMessage({ type: 'paletteReady', colors: globalPalette.length });
+            return;
+          }
+
+          if (msg.type === 'bitmapFrame') {
+            const bitmap = msg.bitmap;
+            let imgData = null;
+            try {
+              if (!offCtx) {
+                throw new Error('OffscreenCanvas 2D 컨텍스트를 사용할 수 없습니다.');
+              }
+              offCtx.imageSmoothingEnabled = true;
+              try { offCtx.imageSmoothingQuality = 'high'; } catch (_) {}
+              offCtx.drawImage(bitmap, 0, 0, cfg.width, cfg.height);
+              imgData = offCtx.getImageData(0, 0, cfg.width, cfg.height);
+            } finally {
+              // iOS GPU 텍스처 메모리 누수 방지를 위해 drawImage 직후 반드시 닫는다.
+              try {
+                if (bitmap && typeof bitmap.close === 'function') {
+                  bitmap.close();
+                }
+              } catch (_) {}
+            }
+            encodeRgbaFrame(imgData.data);
+            return;
+          }
+
+          if (msg.type === 'rgbaFrame') {
+            const clampedRgba = new Uint8ClampedArray(msg.buffer);
+            encodeRgbaFrame(clampedRgba);
+            return;
+          }
+
+          if (msg.type === 'finish') {
+            let totalFrames = encodedCount;
+            if (cfg.boomerang && cachedFrames.length > 2) {
+              const revCount = cachedFrames.length - 2;
+              for (let j = cachedFrames.length - 2; j >= 1; j--) {
+                const item = cachedFrames[j];
+                const opts = item.palette
+                  ? { palette: item.palette, delay: cfg.delayMs }
+                  : { delay: cfg.delayMs };
+                gif.writeFrame(item.index, cfg.width, cfg.height, opts);
+                totalFrames += 1;
+                const doneRev = (cachedFrames.length - 1) - j;
+                if (doneRev % 4 === 0 || j === 1) {
+                  self.postMessage({ type: 'reverseProgress', done: doneRev, total: revCount });
+                }
+              }
+            }
+            cachedFrames.length = 0;
+            gif.finish();
+            const out = gif.bytes().slice();
+            self.postMessage({ type: 'done', buffer: out.buffer, totalFrames }, [out.buffer]);
+            return;
+          }
+        } catch (err) {
+          // 오류 시에도 bitmap이 전달되었다면 누수 방지
+          if (msg && msg.bitmap && typeof msg.bitmap.close === 'function') {
+            try { msg.bitmap.close(); } catch (_) {}
+          }
+          self.postMessage({
+            type: 'error',
+            message: err && err.message ? err.message : String(err)
+          });
+        }
+      };
+    `;
+
+    // ---------------------------------------------------------
+    // 4. 유틸리티 함수 (토스트, 시간/용량 포맷, 메인 스레드 디더링/인코더 폴백)
+    // ---------------------------------------------------------
+    let toastTimer = null;
+    function showToast(message, duration = 2700) {
+      el.toastEl.textContent = message;
+      el.toastEl.classList.remove('opacity-0', '-translate-y-2');
+      el.toastEl.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toastEl.classList.add('opacity-0', '-translate-y-2');
+        el.toastEl.classList.remove('opacity-100', 'translate-y-0');
+      }, duration);
+    }
+
+    function formatClock(sec) {
+      const safe = Math.max(0, Math.round(Number.isFinite(sec) ? sec : 0));
+      const mins = Math.floor(safe / 60);
+      const secs = safe % 60;
+      return `${mins}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024 * 1024) {
+        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      }
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function paintSliderTrack(slider) {
+      const min = Number(slider.min);
+      const max = Number(slider.max);
+      const val = Number(slider.value);
+      const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+      slider.style.background = `linear-gradient(to right, #ffd60a 0%, #ffd60a ${pct}%, #3a3a3c ${pct}%, #3a3a3c 100%)`;
+    }
+
+    /** 메인 스레드 폴백용 Uint8ClampedArray 디더링 */
+    function applyDitherMain(clampedRgba, width, height, mode) {
+      if (mode === 'off') return;
+      let p = 0;
+      if (mode === 'weak') {
+        for (let y = 0; y < height; y++) {
+          const rowOff = (y & 1) << 1;
+          for (let x = 0; x < width; x++) {
+            const d = BAYER_2X2_WEAK[rowOff | (x & 1)];
+            clampedRgba[p] = clampedRgba[p] + d;
+            clampedRgba[p + 1] = clampedRgba[p + 1] + d;
+            clampedRgba[p + 2] = clampedRgba[p + 2] + d;
+            p += 4;
+          }
+        }
+        return;
+      }
+      if (mode === 'medium') {
+        for (let y = 0; y < height; y++) {
+          const rowOff = (y & 3) << 2;
+          for (let x = 0; x < width; x++) {
+            const d = BAYER_4X4_MEDIUM[rowOff | (x & 3)];
+            clampedRgba[p] = clampedRgba[p] + d;
+            clampedRgba[p + 1] = clampedRgba[p + 1] + d;
+            clampedRgba[p + 2] = clampedRgba[p + 2] + d;
+            p += 4;
+          }
+        }
+      }
+    }
+
+    /** 자체 호스팅 gifenc 소스를 워커용 IIFE로 감싼다 (export 구문 -> __GIFENC 객체) */
+    let gifencWorkerPrelude = null;
+    async function getGifencWorkerPrelude() {
+      if (gifencWorkerPrelude) return gifencWorkerPrelude;
+      const res = await fetch(GIFENC_URL);
+      if (!res.ok) throw new Error(`gifenc 로드 실패 (${res.status})`);
+      const src = await res.text();
+      const m = src.match(/export\s*\{([^}]*)\}\s*;?/);
+      if (!m) throw new Error('gifenc export 구문을 찾지 못했어요.');
+      const pairs = m[1].split(',').map((p) => p.trim()).filter(Boolean).map((p) => {
+        const [local, exported] = p.split(/\s+as\s+/);
+        return `${JSON.stringify(exported || local)}: ${local}`;
+      });
+      const body = src.slice(0, m.index) + src.slice(m.index + m[0].length);
+      gifencWorkerPrelude = `const __GIFENC = (function () {\n${body}\nreturn { ${pairs.join(', ')} };\n})();\n`;
+      return gifencWorkerPrelude;
+    }
+
+    async function loadGifencMain() {
+      if (state.mainGifencMod) return state.mainGifencMod;
+      try {
+        const mod = await import(GIFENC_URL);
+        if (mod && typeof mod.GIFEncoder === 'function') {
+          state.mainGifencMod = mod;
+          return mod;
+        }
+        throw new Error('GIFEncoder 없음');
+      } catch (err) {
+        throw new Error(`GIF 인코더를 불러오지 못했어요. 앱을 한 번 온라인에서 열어 주세요. (${err?.message || '로드 오류'})`);
+      }
+    }
+
+    /**
+     * Web Worker 우선 스트리밍 인코더 세션 생성
+     * - OffscreenCanvas(2D) 지원 여부를 Worker 초기화 시 감지해 반환한다.
+     * - 히스테리시스 백프레셔(waitForDrain) 및 취소 시 즉시 대기를 깨우는 abortDrain()을 지원한다.
+     * - Module Worker 실패 시 메인 스레드 동적 import 인코더로 자동 폴백한다.
+     */
+    async function createEncoderSession(options, hooks = {}) {
+      const { width, height, delayMs, boomerang, ditherMode, paletteMode } = options;
+      const { onFrameEncoded, onReverseProgress } = hooks;
+
+      // 1) Web Worker 시도 (자체 호스팅 gifenc 소스를 앞에 붙인 Blob 워커)
+      let worker = null;
+      let workerUrl = null;
+      try {
+        const prelude = await getGifencWorkerPrelude();
+        const workerBlob = new Blob([prelude, WORKER_SOURCE], { type: 'text/javascript' });
+        workerUrl = URL.createObjectURL(workerBlob);
+        worker = new Worker(workerUrl);
+
+        let inFlight = 0;
+        let encodedCount = 0;
+        let supportsOffscreen = false;
+        let drainWaiters = [];
+        let pendingPalette = null;
+        let pendingFinish = null;
+        let workerFatalErr = null;
+        let disposed = false;
+
+        const rejectAll = (err) => {
+          workerFatalErr = err;
+          if (pendingPalette) {
+            pendingPalette.reject(err);
+            pendingPalette = null;
+          }
+          if (pendingFinish) {
+            pendingFinish.reject(err);
+            pendingFinish = null;
+          }
+          const waiters = drainWaiters;
+          drainWaiters = [];
+          waiters.forEach((w) => w.reject(err));
+        };
+
+        const flushDrainWaiters = () => {
+          const remaining = [];
+          for (const w of drainWaiters) {
+            if (inFlight <= w.threshold) {
+              w.resolve();
+            } else {
+              remaining.push(w);
+            }
+          }
+          drainWaiters = remaining;
+        };
+
+        await new Promise((resolve, reject) => {
+          const initTimer = setTimeout(() => {
+            reject(new Error('Worker 초기화 시간 초과'));
+          }, 8000);
+
+          worker.onerror = (e) => {
+            clearTimeout(initTimer);
+            const err = new Error(e?.message || 'Module Worker 실행 오류');
+            reject(err);
+            rejectAll(err);
+          };
+
+          worker.onmessage = (event) => {
+            const msg = event.data;
+            if (msg.type === 'ready') {
+              clearTimeout(initTimer);
+              supportsOffscreen = Boolean(msg.supportsOffscreen);
+              resolve();
+              return;
+            }
+            if (msg.type === 'paletteReady') {
+              if (pendingPalette) {
+                pendingPalette.resolve(msg.colors);
+                pendingPalette = null;
+              }
+              return;
+            }
+            if (msg.type === 'frameDone') {
+              inFlight = Math.max(0, inFlight - 1);
+              encodedCount = msg.encodedCount;
+              flushDrainWaiters();
+              if (onFrameEncoded) onFrameEncoded(encodedCount);
+              return;
+            }
+            if (msg.type === 'reverseProgress') {
+              if (onReverseProgress) onReverseProgress(msg.done, msg.total);
+              return;
+            }
+            if (msg.type === 'done') {
+              if (pendingFinish) {
+                pendingFinish.resolve({
+                  bytes: new Uint8Array(msg.buffer),
+                  totalFrames: msg.totalFrames,
+                });
+                pendingFinish = null;
+              }
+              return;
+            }
+            if (msg.type === 'error') {
+              clearTimeout(initTimer);
+              const err = new Error(msg.message || 'Worker 인코딩 오류');
+              reject(err);
+              rejectAll(err);
+            }
+          };
+
+          worker.postMessage({
+            type: 'init',
+            width,
+            height,
+            delayMs,
+            boomerang,
+            ditherMode,
+            paletteMode,
+          });
+        });
+
+        return {
+          mode: 'worker',
+          supportsOffscreen,
+          get inFlight() { return inFlight; },
+          get encodedCount() { return encodedCount; },
+          setPalette(sampleClampedCopy) {
+            if (workerFatalErr) return Promise.reject(workerFatalErr);
+            return new Promise((resolve, reject) => {
+              pendingPalette = { resolve, reject };
+              worker.postMessage(
+                { type: 'palette', buffer: sampleClampedCopy.buffer },
+                [sampleClampedCopy.buffer]
+              );
+            });
+          },
+          pushBitmap(bitmap) {
+            if (workerFatalErr) {
+              try { bitmap.close(); } catch { /* 무시 */ }
+              throw workerFatalErr;
+            }
+            inFlight += 1;
+            worker.postMessage({ type: 'bitmapFrame', bitmap }, [bitmap]);
+          },
+          pushRgba(clampedRgba) {
+            if (workerFatalErr) throw workerFatalErr;
+            inFlight += 1;
+            const buf = clampedRgba.buffer;
+            worker.postMessage({ type: 'rgbaFrame', buffer: buf }, [buf]);
+          },
+          waitForDrain(threshold = BACKPRESSURE_LOW) {
+            if (workerFatalErr) return Promise.reject(workerFatalErr);
+            if (inFlight <= threshold || disposed) return Promise.resolve();
+            return new Promise((resolve, reject) => {
+              drainWaiters.push({ threshold, resolve, reject });
+            });
+          },
+          abortDrain() {
+            const waiters = drainWaiters;
+            drainWaiters = [];
+            waiters.forEach((w) => w.resolve());
+          },
+          finish() {
+            if (workerFatalErr) return Promise.reject(workerFatalErr);
+            return new Promise((resolve, reject) => {
+              pendingFinish = { resolve, reject };
+              worker.postMessage({ type: 'finish' });
+            });
+          },
+          dispose() {
+            if (disposed) return;
+            disposed = true;
+            const waiters = drainWaiters;
+            drainWaiters = [];
+            waiters.forEach((w) => w.resolve());
+            try { worker.terminate(); } catch { /* 무시 */ }
+            URL.revokeObjectURL(workerUrl);
+          },
+        };
+      } catch (workerErr) {
+        console.warn('Web Worker 불가, 메인 스레드 인코더로 폴백:', workerErr);
+        try { if (worker) worker.terminate(); } catch { /* 무시 */ }
+        if (workerUrl) URL.revokeObjectURL(workerUrl);
+      }
+
+      // 2) 메인 스레드 동적 import 폴백
+      const mod = await loadGifencMain();
+      const gif = mod.GIFEncoder();
+      let globalPalette = null;
+      const cachedFrames = [];
+      let encodedCount = 0;
+
+      return {
+        mode: 'main',
+        supportsOffscreen: false,
+        get inFlight() { return 0; },
+        get encodedCount() { return encodedCount; },
+        async setPalette(sampleClamped) {
+          globalPalette = mod.quantize(sampleClamped, 256, { format: 'rgb565' });
+          return globalPalette.length;
+        },
+        pushBitmap(bitmap) {
+          // 메인 스레드 폴백 경로에서는 호출되지 않지만 안전 차원에서 해제
+          try { bitmap.close(); } catch { /* 무시 */ }
+          throw new Error('메인 스레드 모드에서는 RGBA 버퍼 경로를 사용해야 합니다.');
+        },
+        pushRgba(clampedRgba) {
+          if (ditherMode !== 'off') {
+            applyDitherMain(clampedRgba, width, height, ditherMode);
+          }
+
+          let framePalette = null;
+          let index = null;
+
+          if (paletteMode === 'local') {
+            framePalette = mod.quantize(clampedRgba, 256, { format: 'rgb565' });
+            index = mod.applyPalette(clampedRgba, framePalette, 'rgb565');
+            const opts = encodedCount === 0
+              ? { palette: framePalette, delay: delayMs, repeat: 0 }
+              : { palette: framePalette, delay: delayMs };
+            gif.writeFrame(index, width, height, opts);
+          } else {
+            if (!globalPalette) {
+              globalPalette = mod.quantize(clampedRgba, 256, { format: 'rgb565' });
+            }
+            index = mod.applyPalette(clampedRgba, globalPalette, 'rgb565');
+            const opts = encodedCount === 0
+              ? { palette: globalPalette, delay: delayMs, repeat: 0 }
+              : { delay: delayMs };
+            gif.writeFrame(index, width, height, opts);
+          }
+
+          if (boomerang) {
+            cachedFrames.push({
+              index,
+              palette: paletteMode === 'local' ? framePalette : null,
+            });
+          }
+
+          encodedCount += 1;
+          if (onFrameEncoded) onFrameEncoded(encodedCount);
+        },
+        async waitForDrain() {
+          await new Promise((r) => setTimeout(r, 0));
+        },
+        abortDrain() {},
+        async finish() {
+          let totalFrames = encodedCount;
+          if (boomerang && cachedFrames.length > 2) {
+            const revCount = cachedFrames.length - 2;
+            for (let j = cachedFrames.length - 2; j >= 1; j--) {
+              const item = cachedFrames[j];
+              const opts = item.palette
+                ? { palette: item.palette, delay: delayMs }
+                : { delay: delayMs };
+              gif.writeFrame(item.index, width, height, opts);
+              totalFrames += 1;
+              const doneRev = (cachedFrames.length - 1) - j;
+              if (doneRev % 4 === 0 || j === 1) {
+                if (onReverseProgress) onReverseProgress(doneRev, revCount);
+                await new Promise((r) => setTimeout(r, 0));
+              }
+            }
+          }
+          cachedFrames.length = 0;
+          gif.finish();
+          return { bytes: gif.bytes().slice(), totalFrames };
+        },
+        dispose() {
+          cachedFrames.length = 0;
+        },
+      };
+    }
+
+    /** 비디오 메타데이터 로딩 대기 */
+    function waitForMetadata(video, timeoutMs = 12000) {
+      return new Promise((resolve, reject) => {
+        if (video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0) {
+          resolve();
+          return;
+        }
+        const cleanup = () => {
+          clearTimeout(timer);
+          video.removeEventListener('loadedmetadata', onMeta);
+          video.removeEventListener('loadeddata', onMeta);
+          video.removeEventListener('error', onErr);
+        };
+        const onMeta = () => {
+          if (Number.isFinite(video.duration) && video.duration > 0) {
+            cleanup();
+            resolve();
+          }
+        };
+        const onErr = () => {
+          cleanup();
+          reject(new Error('동영상 형식을 읽을 수 없어요.'));
+        };
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error('동영상 로딩 시간이 초과되었어요.'));
+        }, timeoutMs);
+
+        video.addEventListener('loadedmetadata', onMeta);
+        video.addEventListener('loadeddata', onMeta);
+        video.addEventListener('error', onErr);
+      });
+    }
+
+    /** seeked + requestAnimationFrame 1회 대기로 iOS 프레임 중복 캡처 방지 */
+    function seekVideo(video, targetTime, timeoutMs = 1800) {
+      return new Promise((resolve) => {
+        const maxT = Math.max(0, (video.duration || 0) - 0.002);
+        const clamped = Math.max(0, Math.min(targetTime, maxT));
+
+        if (Math.abs(video.currentTime - clamped) < 0.002 && video.readyState >= 2) {
+          requestAnimationFrame(() => resolve());
+          return;
+        }
+
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          video.removeEventListener('seeked', onSeeked);
+          requestAnimationFrame(() => resolve());
+        };
+        const onSeeked = () => done();
+        const timer = setTimeout(done, timeoutMs);
+        video.addEventListener('seeked', onSeeked, { once: true });
+
+        try {
+          video.currentTime = clamped;
+        } catch {
+          done();
+        }
+      });
+    }
+
+    /** 출력 해상도 계산 (원본 초과 확대 금지 + 짝수 픽셀 보정) */
+    function computeTargetSize() {
+      const srcW = state.videoWidth || 480;
+      const srcH = state.videoHeight || 270;
+      const clampedW = Math.min(state.width, srcW);
+      const targetW = Math.max(2, Math.round(clampedW / 2) * 2);
+      const targetH = Math.max(2, Math.round((targetW * (srcH / srcW)) / 2) * 2);
+      return { width: targetW, height: targetH };
+    }
+
+    /** 인코딩 계획 계산 (VFR mediaTime 간격, GIF 프레임 딜레이, 프레임 상한선) */
+    function computeEncodingPlan() {
+      const clipSec = Math.max(MIN_TRIM_SEC, state.trimEnd - state.trimStart);
+      const outSec = clipSec / state.speed;
+      const isBoomerang = state.loopMode === 'boomerang';
+      const maxForward = isBoomerang ? Math.floor((MAX_TOTAL_FRAMES + 2) / 2) : MAX_TOTAL_FRAMES;
+
+      let mediaStep = state.speed / state.fps;
+      let expectedForward = Math.max(2, Math.floor(clipSec / mediaStep) + 1);
+      let delayMs = Math.max(20, Math.round(1000 / state.fps));
+      let capped = false;
+
+      if (expectedForward > maxForward) {
+        expectedForward = maxForward;
+        mediaStep = clipSec / Math.max(1, expectedForward - 1);
+        const effFps = expectedForward / outSec;
+        delayMs = Math.max(20, Math.round(1000 / effFps));
+        capped = true;
+      }
+
+      const expectedTotal = isBoomerang ? Math.max(2, expectedForward * 2 - 2) : expectedForward;
+      return {
+        clipSec,
+        outSec,
+        mediaStep,
+        expectedForward,
+        expectedTotal,
+        delayMs,
+        capped,
+      };
+    }
+
+    // ---------------------------------------------------------
+    // 5. UI 동기화 (트림, 메모리 주의 배지, 예상 용량 범위)
+    // ---------------------------------------------------------
+    function updateSummaryUI() {
+      const warnReasons = [];
+      const clipSec = state.videoFile ? Math.max(0, state.trimEnd - state.trimStart) : 0;
+      if (state.videoFile && clipSec > RECOMMENDED_MAX_SEC + 0.05) {
+        warnReasons.push('10초 초과');
+      }
+      if (state.width >= 720) {
+        warnReasons.push('720px');
+      }
+      if (state.fps >= 20) {
+        warnReasons.push('20fps');
+      }
+
+      if (state.videoFile && warnReasons.length > 0) {
+        el.memoryWarnText.textContent = `${warnReasons.join(' · ')} · 메모리 주의`;
+        el.memoryWarnBadge.classList.remove('hidden');
+      } else {
+        el.memoryWarnBadge.classList.add('hidden');
+      }
+
+      if (!state.videoFile || state.duration <= 0) {
+        el.clipLengthPill.textContent = '0.0초';
+        el.estSizeLabel.textContent = '예상 용량: 동영상을 선택해 주세요';
+        el.estDurationNote.textContent = '';
+        return;
+      }
+
+      const plan = computeEncodingPlan();
+      el.clipLengthPill.textContent = `${plan.clipSec.toFixed(1)}초`;
+
+      if (Math.abs(state.speed - 1.0) > 0.01) {
+        el.estDurationNote.textContent = `재생 ${plan.outSec.toFixed(1)}초`;
+      } else {
+        el.estDurationNote.textContent = `${plan.expectedTotal}프레임`;
+      }
+
+      // 예상 용량 범위 (팔레트 방식 + 디더링 강도 반영)
+      const { width, height } = computeTargetSize();
+      const paletteFactor = state.paletteMode === 'local' ? 1.12 : 1.0;
+      const ditherFactor = state.ditherMode === 'medium' ? 1.18 : (state.ditherMode === 'weak' ? 1.07 : 1.0);
+      const factor = paletteFactor * ditherFactor;
+      const pixels = width * height;
+      const minMb = (pixels * plan.expectedTotal * 0.08 * factor) / (1024 * 1024);
+      const maxMb = (pixels * plan.expectedTotal * 0.20 * factor) / (1024 * 1024);
+
+      if (maxMb < 0.4) {
+        el.estSizeLabel.textContent = '예상 용량: 대략 0.5 MB 미만';
+      } else {
+        el.estSizeLabel.textContent = `예상 용량: 대략 ${minMb.toFixed(1)} ~ ${maxMb.toFixed(1)} MB`;
+      }
+    }
+
+    function updateTrimmerUI() {
+      if (state.duration <= 0) return;
+
+      const leftPct = (state.trimStart / state.duration) * 100;
+      const rightPct = (state.trimEnd / state.duration) * 100;
+      const widthPct = Math.max(0.5, rightPct - leftPct);
+
+      el.trimWindow.style.left = `${leftPct}%`;
+      el.trimWindow.style.width = `${widthPct}%`;
+      el.maskLeft.style.width = `${leftPct}%`;
+      el.maskRight.style.width = `${Math.max(0, 100 - rightPct)}%`;
+
+      el.miniRangeBar.style.left = `${leftPct}%`;
+      el.miniRangeBar.style.width = `${widthPct}%`;
+
+      el.trimStartText.textContent = formatClock(state.trimStart);
+      el.trimEndText.textContent = formatClock(state.trimEnd);
+
+      updatePlayheadUI(el.previewVideo.currentTime);
+      updateSummaryUI();
+    }
+
+    function updatePlayheadUI(currentTime) {
+      if (state.duration <= 0) {
+        el.playhead.classList.add('hidden');
+        return;
+      }
+      const clamped = Math.max(state.trimStart, Math.min(currentTime, state.trimEnd));
+      const pct = (clamped / state.duration) * 100;
+      el.playhead.style.left = `${pct}%`;
+      el.playhead.classList.remove('hidden');
+    }
+
+    function updatePlayButtonUI(playing) {
+      state.isPlaying = playing;
+      el.iconPlay.classList.toggle('hidden', playing);
+      el.iconPause.classList.toggle('hidden', !playing);
+      el.playOverlayBtn.classList.toggle('opacity-0', playing);
+      el.playOverlayBtn.classList.toggle('opacity-100', !playing);
+    }
+
+    // ---------------------------------------------------------
+    // 6. 동영상 로드 & 8장 썸네일 스트립 생성
+    // ---------------------------------------------------------
+    let thumbJobId = 0;
+
+    async function generateThumbnails(jobId) {
+      const canvas = el.thumbCanvas;
+      const rect = el.trimTrack.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cssW = Math.max(240, Math.round(rect.width || 320));
+      const cssH = Math.max(48, Math.round(rect.height || 56));
+
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      try { ctx.imageSmoothingQuality = 'high'; } catch { /* 무시 */ }
+      ctx.fillStyle = '#2c2c2e';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      el.thumbLoading.classList.remove('hidden');
+
+      try {
+        // 추출용 video는 변환 중에만 로드하므로, 썸네일은 미리보기 video로 만든다.
+        const video = el.previewVideo;
+        if (state.isPlaying) pausePreview();
+        state.thumbBusy = true;
+        const tileW = canvas.width / THUMB_COUNT;
+        const tileH = canvas.height;
+        const srcW = video.videoWidth || state.videoWidth;
+        const srcH = video.videoHeight || state.videoHeight;
+
+        if (!srcW || !srcH || state.duration <= 0) return;
+
+        const tileRatio = tileW / tileH;
+        const srcRatio = srcW / srcH;
+        let sx = 0, sy = 0, sw = srcW, sh = srcH;
+        if (srcRatio > tileRatio) {
+          sw = srcH * tileRatio;
+          sx = (srcW - sw) / 2;
+        } else {
+          sh = srcW / tileRatio;
+          sy = (srcH - sh) / 2;
+        }
+
+        for (let i = 0; i < THUMB_COUNT; i++) {
+          if (jobId !== thumbJobId || state.isConverting) return;
+          const t = (state.duration * (i + 0.5)) / THUMB_COUNT;
+          await seekVideo(video, t, 1400);
+          if (jobId !== thumbJobId || state.isConverting) return;
+
+          ctx.drawImage(video, sx, sy, sw, sh, i * tileW, 0, tileW + 0.5, tileH);
+          if (i > 0) {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.fillRect(i * tileW, 0, 1 * dpr, tileH);
+          }
+        }
+      } catch (err) {
+        console.warn('썸네일 일부 추출 실패:', err);
+      } finally {
+        if (jobId === thumbJobId) {
+          el.thumbLoading.classList.add('hidden');
+          state.thumbBusy = false;
+          if (!state.isConverting && state.videoFile) {
+            await seekVideo(el.previewVideo, state.trimStart, 1200);
+            updatePlayheadUI(el.previewVideo.currentTime);
+          }
+        }
+      }
+    }
+
+    async function handleFileSelected(file) {
+      if (!file) return;
+      if (!file.type.startsWith('video/') && !/\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(file.name)) {
+        showToast('동영상 파일만 선택할 수 있어요.');
+        return;
+      }
+
+      pausePreview();
+      thumbJobId += 1;
+      state.thumbBusy = false;
+
+      if (state.videoUrl) {
+        URL.revokeObjectURL(state.videoUrl);
+        state.videoUrl = null;
+      }
+
+      const url = URL.createObjectURL(file);
+      state.videoFile = file;
+      state.videoUrl = url;
+
+      el.previewVideo.src = url;
+      el.previewVideo.load();
+      releaseExtractVideo();
+
+      try {
+        await waitForMetadata(el.previewVideo);
+
+        const dur = el.previewVideo.duration;
+        if (!Number.isFinite(dur) || dur <= 0) {
+          throw new Error('동영상 길이를 확인할 수 없어요.');
+        }
+
+        state.duration = dur;
+        state.videoWidth = el.previewVideo.videoWidth || 480;
+        state.videoHeight = el.previewVideo.videoHeight || 270;
+        state.trimStart = 0;
+        state.trimEnd = Math.min(dur, RECOMMENDED_MAX_SEC);
+
+        el.emptyState.classList.add('hidden');
+        el.previewVideo.classList.remove('hidden');
+        el.playOverlayBtn.classList.remove('hidden');
+        el.trimmerCard.classList.remove('opacity-50', 'pointer-events-none');
+        el.convertBtn.disabled = false;
+
+        el.previewVideo.playbackRate = state.speed;
+        await seekVideo(el.previewVideo, state.trimStart, 1200);
+        updatePlayButtonUI(false);
+        updateTrimmerUI();
+
+        const myJob = ++thumbJobId;
+        generateThumbnails(myJob);
+
+        if (file.size > 150 * 1024 * 1024) {
+          showToast('대용량 영상이에요. 필요한 10초 이내 구간만 잘라 변환해 보세요.', 3200);
+        }
+      } catch (err) {
+        console.error(err);
+        resetApp(false);
+        showToast(err?.message || '동영상을 불러오지 못했어요.');
+      }
+    }
+
+    function resetApp(notify = true) {
+      if (!state.videoFile) {
+        if (notify) showToast('초기화할 동영상이 없어요.');
+        return;
+      }
+
+      pausePreview();
+      thumbJobId += 1;
+      state.thumbBusy = false;
+
+      if (state.videoUrl) {
+        URL.revokeObjectURL(state.videoUrl);
+        state.videoUrl = null;
+      }
+      if (state.gifUrl) {
+        URL.revokeObjectURL(state.gifUrl);
+        state.gifUrl = null;
+      }
+
+      state.videoFile = null;
+      state.gifFile = null;
+      state.duration = 0;
+      state.videoWidth = 0;
+      state.videoHeight = 0;
+      state.trimStart = 0;
+      state.trimEnd = 0;
+
+      el.previewVideo.removeAttribute('src');
+      el.previewVideo.load();
+      releaseExtractVideo();
+      el.resultGifImg.removeAttribute('src');
+      el.fileInput.value = '';
+
+      el.previewVideo.classList.add('hidden');
+      el.playOverlayBtn.classList.add('hidden');
+      el.emptyState.classList.remove('hidden');
+      el.playhead.classList.add('hidden');
+      el.trimmerCard.classList.add('opacity-50', 'pointer-events-none');
+      el.convertBtn.disabled = true;
+
+      const ctx = el.thumbCanvas.getContext('2d');
+      ctx.clearRect(0, 0, el.thumbCanvas.width, el.thumbCanvas.height);
+      el.trimStartText.textContent = '0:00';
+      el.trimEndText.textContent = '0:00';
+      el.trimWindow.style.left = '0%';
+      el.trimWindow.style.width = '100%';
+      el.maskLeft.style.width = '0%';
+      el.maskRight.style.width = '0%';
+      el.miniRangeBar.style.left = '0%';
+      el.miniRangeBar.style.width = '100%';
+
+      updateSummaryUI();
+      if (notify) showToast('선택한 동영상을 초기화했어요.');
+    }
+
+    // ---------------------------------------------------------
+    // 7. 선택 구간 루프 미리보기 재생
+    // ---------------------------------------------------------
+    let playRafId = null;
+
+    function startPreviewLoop() {
+      const tick = () => {
+        if (!state.isPlaying || el.previewVideo.paused) {
+          playRafId = null;
+          return;
+        }
+        const t = el.previewVideo.currentTime;
+        if (t >= state.trimEnd - 0.03 || t < state.trimStart - 0.06) {
+          el.previewVideo.currentTime = state.trimStart;
+        }
+        updatePlayheadUI(el.previewVideo.currentTime);
+        playRafId = requestAnimationFrame(tick);
+      };
+      cancelAnimationFrame(playRafId);
+      playRafId = requestAnimationFrame(tick);
+    }
+
+    /** 추출용 video 디코더 해제 */
+    function releaseExtractVideo() {
+      const v = el.extractVideo;
+      try { v.pause(); } catch { /* 무시 */ }
+      if (v.hasAttribute('src')) {
+        v.removeAttribute('src');
+        try { v.load(); } catch { /* 무시 */ }
+      }
+    }
+
+    async function playPreview() {
+      if (!state.videoFile) return;
+      if (state.thumbBusy) {
+        showToast('썸네일을 만드는 중이에요. 잠시 후 다시 눌러 주세요.');
+        return;
+      }
+      try {
+        el.previewVideo.playbackRate = state.speed;
+        if (
+          el.previewVideo.currentTime < state.trimStart ||
+          el.previewVideo.currentTime >= state.trimEnd - 0.05
+        ) {
+          el.previewVideo.currentTime = state.trimStart;
+        }
+        await el.previewVideo.play();
+        updatePlayButtonUI(true);
+        startPreviewLoop();
+      } catch (err) {
+        console.warn('미리보기 재생 실패:', err);
+        updatePlayButtonUI(false);
+      }
+    }
+
+    function pausePreview() {
+      cancelAnimationFrame(playRafId);
+      playRafId = null;
+      if (!el.previewVideo.paused) {
+        el.previewVideo.pause();
+      }
+      updatePlayButtonUI(false);
+    }
+
+    function togglePreviewPlay() {
+      if (!state.videoFile) {
+        el.fileInput.click();
+        return;
+      }
+      if (state.isPlaying) {
+        pausePreview();
+      } else {
+        playPreview();
+      }
+    }
+
+    el.previewVideo.addEventListener('ended', () => {
+      if (state.isPlaying) {
+        el.previewVideo.currentTime = state.trimStart;
+        el.previewVideo.play().catch(() => pausePreview());
+      }
+    });
+
+    // ---------------------------------------------------------
+    // 8. 포인터 이벤트 기반 트림 핸들 & 중앙 구간 이동
+    // ---------------------------------------------------------
+    let dragState = null;
+
+    function beginTrimDrag(type, event) {
+      if (!state.videoFile || state.duration <= 0 || state.thumbBusy) return;
+      event.preventDefault();
+      event.stopPropagation();
+
+      pausePreview();
+      const rect = el.trimTrack.getBoundingClientRect();
+      dragState = {
+        type,
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        trackWidth: Math.max(1, rect.width),
+        origStart: state.trimStart,
+        origEnd: state.trimEnd,
+        targetEl: event.currentTarget,
+      };
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch { /* 무시 */ }
+    }
+
+    function moveTrimDrag(event) {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      event.preventDefault();
+
+      const dx = event.clientX - dragState.startX;
+      const dt = (dx / dragState.trackWidth) * state.duration;
+      const minGap = Math.min(MIN_TRIM_SEC, state.duration);
+      let seekTo = null;
+
+      if (dragState.type === 'start') {
+        const nextStart = Math.max(0, Math.min(dragState.origStart + dt, state.trimEnd - minGap));
+        state.trimStart = Math.round(nextStart * 20) / 20;
+        seekTo = state.trimStart;
+      } else if (dragState.type === 'end') {
+        const nextEnd = Math.min(state.duration, Math.max(dragState.origEnd + dt, state.trimStart + minGap));
+        state.trimEnd = Math.round(nextEnd * 20) / 20;
+        seekTo = state.trimEnd;
+      } else if (dragState.type === 'move') {
+        const span = dragState.origEnd - dragState.origStart;
+        let nextStart = dragState.origStart + dt;
+        nextStart = Math.max(0, Math.min(nextStart, state.duration - span));
+        state.trimStart = Math.round(nextStart * 20) / 20;
+        state.trimEnd = Math.min(state.duration, state.trimStart + span);
+        seekTo = state.trimStart;
+      }
+
+      if (seekTo !== null) {
+        try {
+          el.previewVideo.currentTime = seekTo;
+        } catch { /* 무시 */ }
+      }
+      updateTrimmerUI();
+    }
+
+    function endTrimDrag(event) {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      try {
+        dragState.targetEl.releasePointerCapture(event.pointerId);
+      } catch { /* 무시 */ }
+      dragState = null;
+    }
+
+    el.handleStart.addEventListener('pointerdown', (e) => beginTrimDrag('start', e));
+    el.handleEnd.addEventListener('pointerdown', (e) => beginTrimDrag('end', e));
+    el.trimWindow.addEventListener('pointerdown', (e) => {
+      if (e.target === el.handleStart || e.target === el.handleEnd) return;
+      beginTrimDrag('move', e);
+    });
+
+    [el.handleStart, el.handleEnd, el.trimWindow].forEach((node) => {
+      node.addEventListener('pointermove', moveTrimDrag);
+      node.addEventListener('pointerup', endTrimDrag);
+      node.addEventListener('pointercancel', endTrimDrag);
+    });
+
+    // ---------------------------------------------------------
+    // 9. 옵션 컨트롤 바인딩 (속도, 크기, 프레임, 팔레트, 디더링, Loop)
+    // ---------------------------------------------------------
+    function formatSpeedLabel(spd) {
+      if (spd % 1 === 0) return `${spd.toFixed(1)}x`;
+      if ((spd * 10) % 1 === 0) return `${spd.toFixed(1)}x`;
+      return `${spd.toFixed(2)}x`;
+    }
+
+    function syncSliders() {
+      state.speed = SPEED_STOPS[Number(el.speedSlider.value)];
+      state.width = WIDTH_STOPS[Number(el.widthSlider.value)];
+      state.fps = FPS_STOPS[Number(el.fpsSlider.value)];
+
+      el.speedValue.textContent = formatSpeedLabel(state.speed);
+      el.widthValue.textContent = `${state.width}px`;
+      el.fpsValue.textContent = `${state.fps}fps`;
+
+      paintSliderTrack(el.speedSlider);
+      paintSliderTrack(el.widthSlider);
+      paintSliderTrack(el.fpsSlider);
+
+      if (state.videoFile) {
+        el.previewVideo.playbackRate = state.speed;
+      }
+      updateSummaryUI();
+    }
+
+    el.speedSlider.addEventListener('input', syncSliders);
+    el.widthSlider.addEventListener('input', syncSliders);
+    el.fpsSlider.addEventListener('input', syncSliders);
+
+    function setPaletteMode(mode) {
+      state.paletteMode = mode;
+      const isLocal = mode === 'local';
+      el.paletteLocalBtn.className = isLocal
+        ? 'px-3 py-1 rounded-full text-[12.5px] font-semibold transition-all bg-iosYellow text-black shadow-sm'
+        : 'px-3 py-1 rounded-full text-[12.5px] font-semibold transition-all text-iosSub hover:text-iosText';
+      el.paletteGlobalBtn.className = !isLocal
+        ? 'px-3 py-1 rounded-full text-[12.5px] font-semibold transition-all bg-iosYellow text-black shadow-sm'
+        : 'px-3 py-1 rounded-full text-[12.5px] font-semibold transition-all text-iosSub hover:text-iosText';
+      el.paletteHint.textContent = PALETTE_HINTS[mode];
+      updateSummaryUI();
+    }
+
+    el.paletteLocalBtn.addEventListener('click', () => setPaletteMode('local'));
+    el.paletteGlobalBtn.addEventListener('click', () => setPaletteMode('global'));
+
+    function setDitherMode(mode) {
+      state.ditherMode = mode;
+      const buttons = [
+        [el.ditherOffBtn, 'off'],
+        [el.ditherWeakBtn, 'weak'],
+        [el.ditherMediumBtn, 'medium'],
+      ];
+      for (const [btn, key] of buttons) {
+        btn.className = key === mode
+          ? 'px-2.5 py-1 rounded-full text-[12px] font-semibold transition-all bg-iosYellow text-black shadow-sm'
+          : 'px-2.5 py-1 rounded-full text-[12px] font-semibold transition-all text-iosSub hover:text-iosText';
+      }
+      el.ditherHint.textContent = DITHER_HINTS[mode];
+      updateSummaryUI();
+    }
+
+    el.ditherOffBtn.addEventListener('click', () => setDitherMode('off'));
+    el.ditherWeakBtn.addEventListener('click', () => setDitherMode('weak'));
+    el.ditherMediumBtn.addEventListener('click', () => setDitherMode('medium'));
+
+    function setLoopMode(mode) {
+      state.loopMode = mode;
+      const isLoop = mode === 'loop';
+      el.modeLoopBtn.className = isLoop
+        ? 'px-4 py-1 rounded-full text-[12.5px] font-semibold transition-all bg-iosYellow text-black shadow-sm'
+        : 'px-4 py-1 rounded-full text-[12.5px] font-semibold transition-all text-iosSub hover:text-iosText';
+      el.modeBoomerangBtn.className = !isLoop
+        ? 'px-4 py-1 rounded-full text-[12.5px] font-semibold transition-all bg-iosYellow text-black shadow-sm'
+        : 'px-4 py-1 rounded-full text-[12.5px] font-semibold transition-all text-iosSub hover:text-iosText';
+      updateSummaryUI();
+    }
+
+    el.modeLoopBtn.addEventListener('click', () => setLoopMode('loop'));
+    el.modeBoomerangBtn.addEventListener('click', () => setLoopMode('boomerang'));
+
+    // ---------------------------------------------------------
+    // 10. 핵심 업그레이드 변환 엔진
+    //     - 프레임 전송기: createImageBitmap + Worker OffscreenCanvas 우선, 실패 시 메인 Canvas 폴백
+    //     - rVFC 0.5x 재생 캡처 + VFR mediaTime 동기화 + 히스테리시스 백프레셔 (4 -> 1)
+    //     - 미지원/멈춤 시 Seek 폴백
+    // ---------------------------------------------------------
+    function setProgress(pct, stageText, detailText) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      el.progressPercent.textContent = `${clamped}%`;
+      el.progressBarFill.style.width = `${clamped}%`;
+      if (stageText !== undefined) el.progressStage.textContent = stageText;
+      if (detailText !== undefined) el.progressDetail.textContent = detailText;
+    }
+
+    /** 공통 팔레트 모드용: 선택 구간에서 균등 6장을 저해상도로 합쳐 Uint8ClampedArray 생성 */
+    async function sampleGlobalPaletteRgba(video, trimStart, trimEnd) {
+      const srcW = video.videoWidth || state.videoWidth || 480;
+      const srcH = video.videoHeight || state.videoHeight || 270;
+      const sampleW = Math.max(16, Math.min(PALETTE_MAX_WIDTH, srcW));
+      const sampleH = Math.max(16, Math.round(sampleW * (srcH / srcW)));
+
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = sampleW;
+      sampleCanvas.height = sampleH;
+      const sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+      sctx.imageSmoothingEnabled = true;
+      try { sctx.imageSmoothingQuality = 'high'; } catch { /* 무시 */ }
+
+      const frameByteLen = sampleW * sampleH * 4;
+      const combined = new Uint8ClampedArray(frameByteLen * PALETTE_SAMPLE_COUNT);
+      const span = Math.max(0, trimEnd - trimStart);
+
+      for (let i = 0; i < PALETTE_SAMPLE_COUNT; i++) {
+        if (state.cancelRequested) return null;
+        const ratio = PALETTE_SAMPLE_COUNT > 1 ? i / (PALETTE_SAMPLE_COUNT - 1) : 0;
+        const t = trimStart + span * ratio;
+        await seekVideo(video, t, 1500);
+        if (state.cancelRequested) return null;
+
+        sctx.drawImage(video, 0, 0, sampleW, sampleH);
+        const { data } = sctx.getImageData(0, 0, sampleW, sampleH);
+        combined.set(data, i * frameByteLen);
+        setProgress(
+          4 + ((i + 1) / PALETTE_SAMPLE_COUNT) * 10,
+          '1/3 공통 색상표 분석 중',
+          `구간 대표 프레임 ${i + 1} / ${PALETTE_SAMPLE_COUNT} 샘플링 (rgb565)`
+        );
+      }
+
+      return combined;
+    }
+
+    /**
+     * 비디오 현재 프레임을 인코더 세션으로 전달하는 헬퍼
+     * - 우선 경로: createImageBitmap(video) -> Worker OffscreenCanvas
+     * - 폴백 경로: 메인 스레드 <canvas>(high smoothing) -> ImageData.data.buffer Transfer
+     */
+    function createFramePusher(session, width, height) {
+      const canTryBitmap = typeof createImageBitmap === 'function' && session.supportsOffscreen;
+      let useBitmapPath = canTryBitmap;
+      let usedOffscreen = false;
+      let fallbackCanvas = null;
+      let fallbackCtx = null;
+
+      const ensureFallbackCanvas = () => {
+        if (!fallbackCtx) {
+          fallbackCanvas = document.createElement('canvas');
+          fallbackCanvas.width = width;
+          fallbackCanvas.height = height;
+          fallbackCtx = fallbackCanvas.getContext('2d', { willReadFrequently: true });
+          fallbackCtx.imageSmoothingEnabled = true;
+          try { fallbackCtx.imageSmoothingQuality = 'high'; } catch { /* 무시 */ }
+        }
+        return fallbackCtx;
+      };
+
+      return {
+        get pipelineName() {
+          if (session.mode === 'main') return '메인 스레드';
+          return usedOffscreen ? 'OffscreenCanvas' : 'Canvas';
+        },
+        async pushFromVideo(video) {
+          if (useBitmapPath) {
+            let bitmap = null;
+            try {
+              // 원본 해상도 비트맵을 만들지 않도록 목표 크기로 바로 생성
+              bitmap = await createImageBitmap(video, {
+                resizeWidth: width,
+                resizeHeight: height,
+                resizeQuality: 'medium',
+              });
+              if (bitmap.width !== width || bitmap.height !== height) {
+                // 크기 옵션을 무시하는 브라우저: 즉시 닫고 canvas 경로로 영구 전환
+                throw new Error(`resize 옵션 미지원 (${bitmap.width}x${bitmap.height})`);
+              }
+              if (state.cancelRequested) {
+                bitmap.close();
+                bitmap = null;
+                return false;
+              }
+              session.pushBitmap(bitmap);
+              bitmap = null; // Worker로 소유권 이전 완료
+              usedOffscreen = true;
+              return true;
+            } catch (err) {
+              if (bitmap) {
+                try { bitmap.close(); } catch { /* 무시 */ }
+              }
+              console.warn('createImageBitmap 실패, 메인 Canvas 경로로 폴백:', err);
+              useBitmapPath = false;
+            }
+          }
+
+          if (state.cancelRequested) return false;
+          const ctx = ensureFallbackCanvas();
+          ctx.imageSmoothingEnabled = true;
+          try { ctx.imageSmoothingQuality = 'high'; } catch { /* 무시 */ }
+          ctx.drawImage(video, 0, 0, width, height);
+          const imgData = ctx.getImageData(0, 0, width, height);
+          session.pushRgba(imgData.data);
+          return true;
+        },
+      };
+    }
+
+    /**
+     * 0.5x 재생 rVFC 스트리밍 캡처
+     * - playbackRate = 0.5 고정으로 Safari 프레임 드롭 방지
+     * - metadata.mediaTime 기준 (speed / fps) 간격 캡처 + stale-frame 가드 (mediaTime < trimStart - 0.02)
+     * - 히스테리시스 백프레셔: inFlight >= 4 일시정지 -> inFlight <= 1 재개
+     */
+    function captureWithRVFC(video, pusher, session, plan, onCaptureProgress) {
+      return new Promise(async (resolve, reject) => {
+        const { mediaStep, expectedForward } = plan;
+        const trimStart = state.trimStart;
+        const trimEnd = state.trimEnd;
+
+        let capturedCount = 0;
+        let nextSampleTime = trimStart;
+        let finished = false;
+        let vfcId = null;
+        let stallTimer = null;
+        let retryPlayCount = 0;
+
+        const cleanup = () => {
+          clearTimeout(stallTimer);
+          video.removeEventListener('ended', onEnded);
+          if (vfcId !== null && typeof video.cancelVideoFrameCallback === 'function') {
+            try { video.cancelVideoFrameCallback(vfcId); } catch { /* 무시 */ }
+            vfcId = null;
+          }
+          try { video.pause(); } catch { /* 무시 */ }
+        };
+
+        const finishOk = () => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          resolve(capturedCount);
+        };
+
+        const finishErr = (err) => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          reject(err);
+        };
+
+        state.activeAbort = () => {
+          session.abortDrain();
+          finishOk();
+        };
+
+        const resetWatchdog = () => {
+          clearTimeout(stallTimer);
+          stallTimer = setTimeout(async () => {
+            if (finished || state.cancelRequested) return;
+            if (capturedCount >= 2 && video.currentTime >= trimEnd - 0.25) {
+              finishOk();
+              return;
+            }
+            if (capturedCount === 0) {
+              finishOk();
+              return;
+            }
+            if (retryPlayCount < 1) {
+              retryPlayCount += 1;
+              try {
+                video.playbackRate = CAPTURE_PLAYBACK_RATE;
+                await video.play();
+                resetWatchdog();
+                return;
+              } catch { /* 재시도 실패 */ }
+            }
+            // 재시도 후에도 진행이 멈춤: 잘린 GIF를 만들지 않고 오류로 끝낸다.
+            const stallErr = new Error(MSG_INCOMPLETE);
+            stallErr.fatal = true;
+            finishErr(stallErr);
+          }, 3400);
+        };
+
+        const onEnded = () => finishOk();
+        video.addEventListener('ended', onEnded);
+
+        const onFrame = async (_now, metadata) => {
+          vfcId = null;
+          if (finished || state.cancelRequested) {
+            finishOk();
+            return;
+          }
+
+          resetWatchdog();
+          const mediaTime = typeof metadata?.mediaTime === 'number'
+            ? metadata.mediaTime
+            : video.currentTime;
+
+          // stale-frame 가드: seek 직후 이전 위치의 잔여 프레임 무시
+          if (mediaTime < trimStart - 0.02) {
+            if (!finished && !state.cancelRequested) {
+              vfcId = video.requestVideoFrameCallback(onFrame);
+            }
+            return;
+          }
+
+          // 종료 지점 도달 시 마무리
+          if (mediaTime > trimEnd + 0.03 || capturedCount >= expectedForward) {
+            finishOk();
+            return;
+          }
+
+          const shouldCapture = capturedCount === 0 || mediaTime >= nextSampleTime - 0.005;
+          if (shouldCapture) {
+            try {
+              const pushed = await pusher.pushFromVideo(video);
+              if (!pushed || finished || state.cancelRequested) {
+                finishOk();
+                return;
+              }
+            } catch (err) {
+              finishErr(err);
+              return;
+            }
+
+            capturedCount += 1;
+            if (capturedCount === 1) {
+              nextSampleTime = Math.max(trimStart, mediaTime) + mediaStep;
+            } else {
+              while (nextSampleTime <= mediaTime + 0.003) {
+                nextSampleTime += mediaStep;
+              }
+            }
+
+            onCaptureProgress(capturedCount, expectedForward, mediaTime);
+
+            if (capturedCount >= expectedForward || mediaTime >= trimEnd - 0.01) {
+              finishOk();
+              return;
+            }
+
+            // 히스테리시스 워커 대기열 백프레셔 (inFlight >= 4 일시정지 -> <= 1 재개)
+            if (session.inFlight >= BACKPRESSURE_HIGH) {
+              clearTimeout(stallTimer);
+              try { video.pause(); } catch { /* 무시 */ }
+              try {
+                await session.waitForDrain(BACKPRESSURE_LOW);
+              } catch (err) {
+                finishErr(err);
+                return;
+              }
+              if (finished || state.cancelRequested) {
+                finishOk();
+                return;
+              }
+              try {
+                video.playbackRate = CAPTURE_PLAYBACK_RATE;
+                await video.play();
+              } catch (err) {
+                finishErr(err);
+                return;
+              }
+              resetWatchdog();
+            }
+          }
+
+          if (!finished && !state.cancelRequested) {
+            vfcId = video.requestVideoFrameCallback(onFrame);
+          }
+        };
+
+        try {
+          state.captureStarted = true;
+          video.pause();
+          // rVFC 프레임 누락 방지를 위해 항상 0.5x로 안정 재생
+          video.playbackRate = CAPTURE_PLAYBACK_RATE;
+          await seekVideo(video, trimStart, 1800);
+          if (state.cancelRequested) {
+            finishOk();
+            return;
+          }
+
+          vfcId = video.requestVideoFrameCallback(onFrame);
+          resetWatchdog();
+          await video.play();
+        } catch (err) {
+          finishErr(err);
+        }
+      });
+    }
+
+    /** rVFC 미지원 또는 재생 차단 시 사용하는 Seek + rAF 폴백 캡처 */
+    async function captureWithSeekFallback(video, pusher, session, plan, onCaptureProgress) {
+      const { expectedForward } = plan;
+      const trimStart = state.trimStart;
+      const trimEnd = state.trimEnd;
+      const stepSpan = expectedForward > 1 ? (trimEnd - trimStart) / (expectedForward - 1) : 0;
+
+      state.captureStarted = true;
+      video.pause();
+      let capturedCount = 0;
+
+      for (let i = 0; i < expectedForward; i++) {
+        if (state.cancelRequested) break;
+        const sampleTime = Math.min(trimEnd, trimStart + i * stepSpan);
+        await seekVideo(video, sampleTime, 1800);
+        if (state.cancelRequested) break;
+
+        const pushed = await pusher.pushFromVideo(video);
+        if (!pushed) break;
+        capturedCount += 1;
+
+        onCaptureProgress(capturedCount, expectedForward, sampleTime);
+
+        if (session.inFlight >= BACKPRESSURE_HIGH || session.mode === 'main') {
+          await session.waitForDrain(BACKPRESSURE_LOW);
+        }
+      }
+
+      return capturedCount;
+    }
+
+    // Wake Lock 관리 (변환 중 visible 복귀 시 재요청)
+    let wakeLockSentinel = null;
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator) || !navigator.wakeLock?.request) return;
+      if (wakeLockSentinel && !wakeLockSentinel.released) return;
+      try {
+        wakeLockSentinel = await navigator.wakeLock.request('screen');
+      } catch {
+        wakeLockSentinel = null;
+      }
+    }
+    async function releaseWakeLock() {
+      const s = wakeLockSentinel;
+      wakeLockSentinel = null;
+      if (s && !s.released) {
+        try { await s.release(); } catch { /* 무시 */ }
+      }
+    }
+
+    /** 앱을 벗어나면(숨김/pagehide) 변환을 취소한다: 자동 재개보다 안전 */
+    function interruptConversion() {
+      if (!state.isConverting || state.cancelRequested) return;
+      state.interrupted = true;
+      state.cancelRequested = true;
+      el.progressStage.textContent = '중단하는 중...';
+      if (typeof state.activeAbort === 'function') {
+        state.activeAbort();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        interruptConversion();
+      } else if (state.isConverting) {
+        requestWakeLock();
+      }
+    });
+    window.addEventListener('pagehide', interruptConversion);
+
+    /** 전체 GIF 변환 파이프라인 실행 */
+    async function convertToGif() {
+      if (!state.videoFile || state.isConverting) return;
+
+      const tStart = performance.now();
+      pausePreview();
+      thumbJobId += 1;
+      state.thumbBusy = false;
+      el.thumbLoading.classList.add('hidden');
+
+      state.isConverting = true;
+      state.cancelRequested = false;
+      state.activeAbort = null;
+
+      el.progressModal.classList.remove('hidden');
+      setProgress(2, '변환 준비 중...', '워커와 인코더를 초기화하고 있어요.');
+
+      state.interrupted = false;
+      state.captureStarted = false;
+      if (state.gifUrl) {
+        el.resultGifImg.removeAttribute('src');
+        URL.revokeObjectURL(state.gifUrl);
+        state.gifUrl = null;
+        state.gifFile = null;
+      }
+
+      // 추출용 video는 변환 시작 때만 로드한다 (끝나면 releaseExtractVideo로 해제)
+      const extractVideo = el.extractVideo;
+      extractVideo.muted = true;
+      extractVideo.playsInline = true;
+      extractVideo.src = state.videoUrl;
+      extractVideo.load();
+      // 사용자 탭 제스처 직후 iOS Safari 숨김 비디오 재생 권한 선확보
+      try {
+        const unlockPromise = extractVideo.play();
+        if (unlockPromise && typeof unlockPromise.then === 'function') {
+          // 캡처가 이미 시작됐다면 캡처 재생을 멈추지 않도록 확인 후 pause
+          unlockPromise.then(() => { if (!state.captureStarted) extractVideo.pause(); }).catch(() => {});
+        }
+      } catch { /* 무시 */ }
+
+      // Wake Lock 요청 (미지원/PWA 구버전에서도 조용히 통과)
+      await requestWakeLock();
+
+      let session = null;
+      try {
+        await waitForMetadata(extractVideo);
+        if (state.cancelRequested) return;
+        const { width, height } = computeTargetSize();
+        const plan = computeEncodingPlan();
+        const isBoomerang = state.loopMode === 'boomerang';
+        const isGlobalPalette = state.paletteMode === 'global';
+
+        const encodeOpts = {
+          width,
+          height,
+          delayMs: plan.delayMs,
+          boomerang: isBoomerang,
+          ditherMode: state.ditherMode,
+          paletteMode: state.paletteMode,
+        };
+
+        const stepPrefix = isGlobalPalette ? { cap: '2/3', fin: '3/3' } : { cap: '1/2', fin: '2/2' };
+
+        let lastEncoded = 0;
+        const hooks = {
+          onFrameEncoded: (cnt) => {
+            lastEncoded = cnt;
+          },
+          onReverseProgress: (done, total) => {
+            const pct = 84 + (done / Math.max(1, total)) * 12;
+            setProgress(
+              pct,
+              `${stepPrefix.fin} 왕복(부메랑) 구간 합치는 중`,
+              `역방향 프레임 ${done} / ${total} 기록 중`
+            );
+          },
+        };
+
+        // 1) 스트리밍 인코더 세션 생성 (Module Worker + OffscreenCanvas -> Main 폴백)
+        session = await createEncoderSession(encodeOpts, hooks);
+        if (state.cancelRequested) return;
+
+        // 2) 공통 팔레트 모드일 때만 구간 균등 6프레임 색상표 생성
+        let savedGlobalSample = null;
+        if (isGlobalPalette) {
+          savedGlobalSample = await sampleGlobalPaletteRgba(extractVideo, state.trimStart, state.trimEnd);
+          if (state.cancelRequested || !savedGlobalSample) return;
+
+          setProgress(16, '1/3 공통 색상표 생성 중', '256색 rgb565 최적 팔레트를 계산하고 있어요.');
+          // 폴백 재시도 대비 복사본 전송
+          await session.setPalette(savedGlobalSample.slice());
+          if (state.cancelRequested) return;
+        }
+
+        // 3) 프레임 전송기 생성 (createImageBitmap + OffscreenCanvas 우선)
+        let pusher = createFramePusher(session, width, height);
+
+        const captureStartPct = isGlobalPalette ? 18 : 6;
+        const captureEndPct = isBoomerang ? 82 : 93;
+        const updateCaptureProgress = (captured, target, mediaTime) => {
+          const ratio = Math.min(1, captured / Math.max(1, target));
+          const pct = captureStartPct + ratio * (captureEndPct - captureStartPct);
+          setProgress(
+            pct,
+            `${stepPrefix.cap} 프레임 캡처 및 스트리밍 인코딩`,
+            `캡처 ${captured}/${target} · 인코딩 ${lastEncoded} (${formatClock(mediaTime)})`
+          );
+        };
+
+        // 4) 0.5x rVFC 우선 캡처, 미지원 또는 실패 시 Seek 폴백
+        const supportsRVFC = typeof extractVideo.requestVideoFrameCallback === 'function';
+        let captureMethodLabel = 'rVFC 0.5x';
+        let capturedCount = 0;
+
+        if (supportsRVFC) {
+          try {
+            capturedCount = await captureWithRVFC(
+              extractVideo,
+              pusher,
+              session,
+              plan,
+              updateCaptureProgress
+            );
+          } catch (rvfcErr) {
+            if (rvfcErr && rvfcErr.fatal) throw rvfcErr;
+            console.warn('rVFC 0.5x 캡처 실패, Seek 폴백 전환:', rvfcErr);
+            capturedCount = 0;
+          }
+        }
+
+        // rVFC 미지원 또는 2프레임 미만 캡처 시 Seek 폴백으로 재시도
+        if (!state.cancelRequested && (!supportsRVFC || capturedCount < 2)) {
+          captureMethodLabel = 'Seek 폴백';
+          if (capturedCount > 0) {
+            session.dispose();
+            lastEncoded = 0;
+            session = await createEncoderSession(encodeOpts, hooks);
+            if (isGlobalPalette && savedGlobalSample) {
+              await session.setPalette(savedGlobalSample.slice());
+            }
+            pusher = createFramePusher(session, width, height);
+          }
+          setProgress(captureStartPct, `${stepPrefix.cap} 프레임 캡처 중 (호환 모드)`, '프레임 단위로 안정적으로 추출하고 있어요.');
+          capturedCount = await captureWithSeekFallback(
+            extractVideo,
+            pusher,
+            session,
+            plan,
+            updateCaptureProgress
+          );
+        }
+
+        if (state.cancelRequested) return;
+        if (capturedCount < 1) {
+          throw new Error('프레임을 추출하지 못했어요. 다른 동영상으로 시도해 주세요.');
+        }
+        // 예상 프레임의 90% 미만이면 잘린 GIF를 만들지 않는다.
+        if (capturedCount < Math.ceil(plan.expectedForward * MIN_CAPTURE_RATIO)) {
+          throw new Error(MSG_INCOMPLETE);
+        }
+
+        // 5) 남은 Worker 인코딩 완료 및 GIF 파일 완성
+        setProgress(isBoomerang ? 84 : 95, `${stepPrefix.fin} GIF 마무리 중`, '남은 프레임 인코딩과 파일 생성을 완료하고 있어요.');
+        await session.waitForDrain(0);
+        if (state.cancelRequested) return;
+
+        const { bytes, totalFrames } = await session.finish();
+        if (state.cancelRequested) return;
+
+        // 6) 결과 Blob/File 생성 및 모달 업데이트
+        if (state.gifUrl) {
+          URL.revokeObjectURL(state.gifUrl);
+        }
+        const blob = new Blob([bytes], { type: 'image/gif' });
+        const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+        state.gifFile = new File([blob], `gif_${stamp}.gif`, { type: 'image/gif' });
+        state.gifUrl = URL.createObjectURL(blob);
+
+        const elapsedSec = ((performance.now() - tStart) / 1000).toFixed(1);
+        const pipelineLabel = `${pusher.pipelineName} · ${captureMethodLabel} · ${PALETTE_LABELS[state.paletteMode]}`;
+
+        el.resultGifImg.src = state.gifUrl;
+        el.metaPipelineBadge.textContent = pipelineLabel;
+        el.metaSize.textContent = formatBytes(blob.size);
+        el.metaDims.textContent = `${width} × ${height}`;
+        el.metaFrames.textContent = `${totalFrames}프레임`;
+        el.metaElapsed.textContent = `${elapsedSec}초 소요`;
+        el.metaMode.textContent = `${isBoomerang ? '왕복' : '반복'} · 디더링 ${DITHER_LABELS[state.ditherMode]}`;
+
+        if (blob.size > HIGH_SIZE_WARN_BYTES) {
+          el.largeSizeHint.classList.remove('hidden');
+          el.metaSize.classList.remove('text-iosYellow');
+          el.metaSize.classList.add('text-amber-300');
+        } else {
+          el.largeSizeHint.classList.add('hidden');
+          el.metaSize.classList.remove('text-amber-300');
+          el.metaSize.classList.add('text-iosYellow');
+        }
+
+        setProgress(100, '완료!', 'GIF 파일이 만들어졌어요.');
+        el.progressModal.classList.add('hidden');
+        el.resultModal.classList.remove('hidden');
+
+        if (plan.capped) {
+          showToast(`메모리 보호를 위해 최대 ${MAX_TOTAL_FRAMES}프레임으로 최적화했어요.`, 3200);
+        }
+      } catch (err) {
+        console.error('GIF 변환 오류:', err);
+        el.progressModal.classList.add('hidden');
+        if (!state.cancelRequested) {
+          showToast(err?.message || 'GIF 변환 중 오류가 발생했어요.', 3400);
+        }
+      } finally {
+        state.isConverting = false;
+        state.activeAbort = null;
+        if (session) {
+          session.dispose();
+        }
+        releaseExtractVideo();
+        await releaseWakeLock();
+        if (state.cancelRequested) {
+          el.progressModal.classList.add('hidden');
+          if (state.interrupted) {
+            showToast(MSG_INTERRUPTED, 4200);
+          } else {
+            showToast('GIF 변환을 취소했어요.');
+          }
+        }
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 11. 저장 / 공유 (사용자 탭 이벤트 직접 호출 + 다운로드 폴백)
+    // ---------------------------------------------------------
+    function triggerDownloadFallback() {
+      if (!state.gifUrl || !state.gifFile) return;
+      const a = document.createElement('a');
+      a.href = state.gifUrl;
+      a.download = state.gifFile.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('GIF 파일을 다운로드했어요.');
+    }
+
+    async function handleShareOrSave() {
+      if (!state.gifFile) return;
+
+      if (navigator.share) {
+        try {
+          const shareData = {
+            files: [state.gifFile],
+            title: 'GIF 만들기',
+          };
+          if (!navigator.canShare || navigator.canShare(shareData)) {
+            await navigator.share(shareData);
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+          console.warn('공유 시트 호출 실패, 다운로드 폴백:', err);
+        }
+      }
+
+      triggerDownloadFallback();
+    }
+
+    // ---------------------------------------------------------
+    // 12. 버튼, 파일 선택, 모달 이벤트 연결
+    // ---------------------------------------------------------
+    el.selectVideoBtn.addEventListener('click', () => {
+      el.fileInput.value = '';
+      el.fileInput.click();
+    });
+
+    el.previewStage.addEventListener('click', togglePreviewPlay);
+    el.playOverlayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePreviewPlay();
+    });
+
+    el.fileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) handleFileSelected(file);
+    });
+
+    el.resetBtn.addEventListener('click', () => resetApp(true));
+    el.convertBtn.addEventListener('click', convertToGif);
+
+    el.cancelConvertBtn.addEventListener('click', () => {
+      state.cancelRequested = true;
+      el.progressStage.textContent = '취소하는 중...';
+      if (typeof state.activeAbort === 'function') {
+        state.activeAbort();
+      }
+    });
+
+    el.shareSaveBtn.addEventListener('click', handleShareOrSave);
+    el.closeResultBtn.addEventListener('click', () => el.resultModal.classList.add('hidden'));
+    el.tweakAgainBtn.addEventListener('click', () => el.resultModal.classList.add('hidden'));
+    el.resultModal.addEventListener('click', (e) => {
+      if (e.target === el.resultModal) el.resultModal.classList.add('hidden');
+    });
+
+    el.helpBtn.addEventListener('click', () => el.helpModal.classList.remove('hidden'));
+    el.closeHelpBtn.addEventListener('click', () => el.helpModal.classList.add('hidden'));
+    el.confirmHelpBtn.addEventListener('click', () => el.helpModal.classList.add('hidden'));
+    el.helpModal.addEventListener('click', (e) => {
+      if (e.target === el.helpModal) el.helpModal.classList.add('hidden');
+    });
+
+    // 리사이즈 시 썸네일 띠 재정렬
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      if (!state.videoFile || state.isConverting) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        const myJob = ++thumbJobId;
+        generateThumbnails(myJob);
+      }, 250);
+    });
+
+    // 서비스 워커 등록 (홈 화면 앱 오프라인 캐시)
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch((err) => {
+          console.warn('서비스 워커 등록 실패:', err);
+        });
+      });
+    }
+
+    // 초기 UI 동기화
+    syncSliders();
+    setPaletteMode('local');
+    setDitherMode('weak');
+    setLoopMode('loop');
+  </script>
+</body>
+</html>
