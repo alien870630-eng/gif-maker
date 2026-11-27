@@ -1,5 +1,5 @@
-/* GIF 만들기 서비스 워커: 앱 셸 사전 캐시, 버전별 캐시 정리, 내비게이션 캐시 우선 */
-const CACHE_VERSION = 'gif-maker-v3';
+/* GIF 만들기 서비스 워커: 앱 셸 사전 캐시, 버전별 캐시 정리, 내비게이션 네트워크 우선 */
+const CACHE_VERSION = 'gif-maker-v4';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -15,7 +15,7 @@ const PRECACHE_URLS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) => cache.addAll(PRECACHE_URLS.map((u) => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -35,16 +35,20 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return; // blob:, 외부 요청은 관여하지 않음
 
   if (req.mode === 'navigate') {
-    // 내비게이션: 캐시 우선 (오프라인 실행 보장), 없으면 네트워크
-    event.respondWith(
-      caches.open(CACHE_VERSION).then(async (cache) => {
-        const cached = (await cache.match('./index.html')) || (await cache.match('./'));
-        if (cached) return cached;
-        const res = await fetch(req);
+    // 내비게이션: 네트워크 우선(최신 화면), 실패하거나 4초 넘으면 캐시(오프라인 실행)
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_VERSION);
+      try {
+        const res = await Promise.race([
+          fetch(req, { cache: 'no-store' }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000)),
+        ]);
         if (res.ok) cache.put('./index.html', res.clone());
         return res;
-      })
-    );
+      } catch (e) {
+        return (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+      }
+    })());
     return;
   }
 
