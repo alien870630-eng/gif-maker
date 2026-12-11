@@ -1,9 +1,11 @@
 /* GIF 만들기 서비스 워커: 앱 셸 사전 캐시, 버전별 캐시 정리, 내비게이션 네트워크 우선 */
-const CACHE_VERSION = 'gif-maker-v4';
+const CACHE_VERSION = 'gif-maker-v5';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './app.css',
+  './split-frame.css',
+  './split-frame.js',
   './manifest.webmanifest',
   './vendor/gifenc.esm.js',
   './icons/apple-touch-icon.png',

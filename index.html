@@ -10,6 +10,7 @@
 
   <!-- Tailwind CSS (빌드 산출물, 오프라인 캐시 대상) -->
   <link rel="stylesheet" href="./app.css" />
+  <link rel="stylesheet" href="./split-frame.css" />
 
   <!-- 홈 화면 앱(PWA) -->
   <link rel="manifest" href="./manifest.webmanifest" />
@@ -121,6 +122,11 @@
         <span>사용 방법</span>
       </button>
     </header>
+
+    <div class="sf-tabs" role="tablist" aria-label="기능 선택">
+      <button type="button" id="sfTabGif" role="tab" aria-selected="true">GIF 만들기</button>
+      <button type="button" id="sfTabFrame" role="tab" aria-selected="false" aria-controls="sfScreen">분할 액자</button>
+    </div>
 
     <!-- 메인 컨텐츠 영역 -->
     <main class="flex-1 flex flex-col gap-2.5">
@@ -494,6 +500,127 @@
         <input id="fileInput" type="file" accept="video/*" class="hidden" />
       </section>
     </main>
+
+    <div id="sfScreen" class="sf-screen" role="tabpanel" aria-label="분할 액자">
+      <section class="sf-card" id="sfPreviewCard">
+        <div class="sf-stage-wrap" id="sfStageWrap">
+          <div id="sfStage" class="sf-stage"></div>
+        </div>
+        <div class="sf-progress" id="sfProgress">
+          <div
+            class="sf-progress-track"
+            id="sfProgressTrack"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="4"
+            aria-valuenow="0"
+            aria-label="채운 칸"
+          >
+            <div class="sf-progress-fill" id="sfProgressFill"></div>
+          </div>
+          <span class="sf-progress-count" id="sfProgressCount">0/4</span>
+        </div>
+        <p class="sf-hint" id="sfHint">빈 칸을 눌러 사진을 넣어 주세요</p>
+        <div class="sf-tools" id="sfTools" hidden>
+          <span class="sf-tools-label" id="sfToolsLabel"></span>
+          <button type="button" id="sfReplaceBtn" class="sf-mini-btn">교체</button>
+          <button type="button" id="sfClearBtn" class="sf-mini-btn">비우기</button>
+        </div>
+      </section>
+
+      <section class="sf-card" id="sfStep1">
+        <div class="sf-step-head">
+          <span class="sf-step-num">1</span>
+          <h2 class="sf-step-title">액자 크기</h2>
+          <span class="sf-step-current" id="sfSizeLabel">4:5</span>
+        </div>
+        <div class="sf-seg" role="radiogroup" aria-label="크기 방식" id="sfSizeMode">
+          <button type="button" data-mode="ratio" aria-pressed="true">비율</button>
+          <button type="button" data-mode="print" aria-pressed="false">인화 크기(인치)</button>
+        </div>
+        <div class="sf-ratio-block" id="sfRatioBlock">
+          <div class="sf-chips" id="sfRatioChips">
+            <button type="button" class="sf-chip" data-ratio="1:1" aria-pressed="false"><b>1:1</b><small>정사각형</small></button>
+            <button type="button" class="sf-chip is-selected" data-ratio="4:5" aria-pressed="true"><b>4:5</b><small>인스타그램</small></button>
+            <button type="button" class="sf-chip" data-ratio="3:4" aria-pressed="false"><b>3:4</b><small>세로</small></button>
+            <button type="button" class="sf-chip" data-ratio="9:16" aria-pressed="false"><b>9:16</b><small>스토리</small></button>
+            <button type="button" class="sf-chip" data-ratio="16:9" aria-pressed="false"><b>16:9</b><small>가로</small></button>
+          </div>
+        </div>
+        <div class="sf-print-block" id="sfPrintBlock">
+          <div class="sf-print-row" id="sfPrintRow"></div>
+          <div class="sf-field">
+            <span class="sf-label">방향</span>
+            <div class="sf-seg" role="radiogroup" aria-label="방향" id="sfOrient">
+              <button type="button" data-orient="portrait" aria-pressed="true">세로</button>
+              <button type="button" data-orient="landscape" aria-pressed="false">가로</button>
+            </div>
+          </div>
+          <p class="sf-note">액자 그림은 실제 크기 비율로 그렸어요. A4는 210 x 297mm 기준이에요.</p>
+        </div>
+      </section>
+
+      <section class="sf-card" id="sfStep2">
+        <div class="sf-step-head">
+          <span class="sf-step-num">2</span>
+          <h2 class="sf-step-title">분할 수와 배치</h2>
+        </div>
+        <div class="sf-seg" role="radiogroup" aria-label="분할 수" id="sfSplit">
+          <button type="button" data-split="2" aria-pressed="false">2</button>
+          <button type="button" data-split="3" aria-pressed="false">3</button>
+          <button type="button" data-split="4" aria-pressed="true">4</button>
+          <button type="button" data-split="5" aria-pressed="false">5</button>
+          <button type="button" data-split="6" aria-pressed="false">6</button>
+        </div>
+        <div class="sf-field">
+          <span class="sf-label">배치</span>
+          <div class="sf-layouts" id="sfLayouts"></div>
+        </div>
+        <div class="sf-field">
+          <span class="sf-label">간격</span>
+          <div class="sf-seg" role="radiogroup" aria-label="간격" id="sfGap">
+            <button type="button" data-gap="none" aria-pressed="false">없음</button>
+            <button type="button" data-gap="thin" aria-pressed="true">좁게</button>
+            <button type="button" data-gap="wide" aria-pressed="false">넓게</button>
+          </div>
+        </div>
+        <div class="sf-field">
+          <span class="sf-label">테두리 색</span>
+          <div class="sf-colors" id="sfBorders" role="radiogroup" aria-label="테두리 색">
+            <button type="button" class="sf-color is-selected" data-border="white" style="background:#ffffff" aria-label="흰색" aria-pressed="true"></button>
+            <button type="button" class="sf-color" data-border="black" style="background:#000000" aria-label="검정" aria-pressed="false"></button>
+            <button type="button" class="sf-color" data-border="yellow" style="background:#ffd60a" aria-label="노랑" aria-pressed="false"></button>
+            <button type="button" class="sf-color" data-border="gray" style="background:#2c2c2e" aria-label="회색" aria-pressed="false"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sf-card" id="sfStep3">
+        <div class="sf-step-head">
+          <span class="sf-step-num">3</span>
+          <h2 class="sf-step-title">사진 넣기</h2>
+        </div>
+        <button type="button" id="sfMultiBtn" class="sf-multi">사진 여러 장 한 번에 고르기</button>
+        <input id="sfFileInput" type="file" accept="image/*" class="hidden" />
+      </section>
+
+      <section class="sf-card" id="sfStep4">
+        <div class="sf-step-head">
+          <span class="sf-step-num">4</span>
+          <h2 class="sf-step-title">저장 크기</h2>
+          <span class="sf-step-current" id="sfOutSize">1638 x 2048</span>
+        </div>
+        <div class="sf-seg" role="radiogroup" aria-label="저장 크기" id="sfSizeOpts">
+          <button type="button" data-size="300" aria-pressed="false">인화용 300dpi</button>
+          <button type="button" data-size="1080" aria-pressed="false">긴 변 1080px</button>
+          <button type="button" data-size="2048" aria-pressed="true">긴 변 2048px</button>
+        </div>
+        <p class="sf-cap" id="sfCapNote">큰 크기는 긴 변 4096px까지만 저장해요.</p>
+        <button type="button" id="sfSaveBtn" class="sf-save" disabled>분할 액자 저장</button>
+        <p class="sf-need" id="sfSaveNeed">사진 4장 더 넣어 주세요</p>
+        <p class="sf-foot">서버 업로드 없이 아이폰 안에서 합성돼요</p>
+      </section>
+    </div>
   </div>
 
   <!--
@@ -646,6 +773,81 @@
           class="w-full py-3 rounded-[14px] bg-iosElevated border border-white/[0.1] text-iosText text-[14px] font-semibold hover:bg-white/10 active:scale-[0.99] transition"
         >
           옵션 다시 조정
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 분할 액자 결과 시트 ==================== -->
+  <div
+    id="sfResultModal"
+    class="hidden fixed inset-0 z-50 bg-black/84 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-label="분할 액자 완성"
+  >
+    <div class="w-full max-w-[430px] max-h-[94dvh] overflow-y-auto bg-iosCard border-t sm:border border-white/[0.12] rounded-t-3xl sm:rounded-3xl p-5 pb-[max(1.35rem,env(safe-area-inset-bottom))] shadow-2xl flex flex-col gap-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-col gap-1 min-w-0">
+          <h2 class="text-[17px] font-bold text-iosText leading-tight">분할 액자 완성</h2>
+          <span
+            id="sfResultBadge"
+            class="inline-flex items-center self-start max-w-full truncate px-2.5 py-0.5 rounded-full bg-iosBlue/15 border border-iosBlue/35 text-[11px] font-semibold text-sky-300"
+          >
+            PNG, 칸 0개
+          </span>
+        </div>
+        <button
+          id="sfCloseResultBtn"
+          type="button"
+          aria-label="닫기"
+          class="w-8 h-8 shrink-0 rounded-full bg-iosElevated flex items-center justify-center text-iosSub hover:text-iosText"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <div class="w-full bg-black rounded-2xl border border-white/[0.08] overflow-hidden flex items-center justify-center max-h-[40dvh]">
+          <img
+            id="sfResultImg"
+            alt="완성된 분할 액자"
+            class="max-w-full max-h-[40dvh] object-contain"
+          />
+        </div>
+        <p class="text-[12px] text-iosSub text-center leading-snug px-1">
+          팁: 위 이미지를 길게 눌러 <strong class="text-iosText font-semibold">사진 앱에 저장</strong>으로도 저장할 수 있어요.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-1.5 text-[12px] tabular-nums">
+        <span id="sfMetaSize" class="px-2.5 py-1 rounded-full bg-iosElevated border border-white/[0.08] font-bold text-iosYellow">0 KB</span>
+        <span id="sfMetaDims" class="px-2.5 py-1 rounded-full bg-iosElevated border border-white/[0.08] text-iosText">0 x 0</span>
+        <span id="sfMetaLabel" class="px-2.5 py-1 rounded-full bg-iosElevated border border-white/[0.08] text-iosSub">4:5, 2곱하기 2</span>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-0.5">
+        <button
+          id="sfShareBtn"
+          type="button"
+          class="w-full py-3.5 rounded-[14px] bg-iosBlue text-white text-[15px] font-bold flex items-center justify-center gap-2 shadow-lg shadow-iosBlue/25 active:scale-[0.99] transition"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+            <polyline points="16 6 12 2 8 6" />
+            <line x1="12" y1="2" x2="12" y2="15" />
+          </svg>
+          <span>사진첩 저장 / 공유</span>
+        </button>
+        <button
+          id="sfTweakBtn"
+          type="button"
+          class="w-full py-3 rounded-[14px] bg-iosElevated border border-white/[0.1] text-iosText text-[14px] font-semibold hover:bg-white/10 active:scale-[0.99] transition"
+        >
+          다시 조정
         </button>
       </div>
     </div>
@@ -2882,5 +3084,6 @@
     setDitherMode('weak');
     setLoopMode('loop');
   </script>
+  <script type="module" src="./split-frame.js"></script>
 </body>
 </html>
