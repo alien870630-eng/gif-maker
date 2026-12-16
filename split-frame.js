@@ -124,7 +124,76 @@ export const LAYOUTS = {
       { x: TWO_THIRDS, y: TWO_THIRDS, w: THIRD, h: THIRD },
     ] },
   ],
+  7: [
+    { name: '위 3 아래 4', cells: [
+      { x: 0, y: 0, w: THIRD, h: 0.5 },
+      { x: THIRD, y: 0, w: THIRD, h: 0.5 },
+      { x: TWO_THIRDS, y: 0, w: THIRD, h: 0.5 },
+      { x: 0, y: 0.5, w: 0.25, h: 0.5 },
+      { x: 0.25, y: 0.5, w: 0.25, h: 0.5 },
+      { x: 0.5, y: 0.5, w: 0.25, h: 0.5 },
+      { x: 0.75, y: 0.5, w: 0.25, h: 0.5 },
+    ] },
+    { name: '위 2 중 3 아래 2', cells: [
+      { x: 0, y: 0, w: 0.5, h: THIRD },
+      { x: 0.5, y: 0, w: 0.5, h: THIRD },
+      { x: 0, y: THIRD, w: THIRD, h: THIRD },
+      { x: THIRD, y: THIRD, w: THIRD, h: THIRD },
+      { x: TWO_THIRDS, y: THIRD, w: THIRD, h: THIRD },
+      { x: 0, y: TWO_THIRDS, w: 0.5, h: THIRD },
+      { x: 0.5, y: TWO_THIRDS, w: 0.5, h: THIRD },
+    ] },
+  ],
+  8: [
+    { name: '2곱하기 4', cells: [
+      { x: 0, y: 0, w: 0.5, h: 0.25 },
+      { x: 0.5, y: 0, w: 0.5, h: 0.25 },
+      { x: 0, y: 0.25, w: 0.5, h: 0.25 },
+      { x: 0.5, y: 0.25, w: 0.5, h: 0.25 },
+      { x: 0, y: 0.5, w: 0.5, h: 0.25 },
+      { x: 0.5, y: 0.5, w: 0.5, h: 0.25 },
+      { x: 0, y: 0.75, w: 0.5, h: 0.25 },
+      { x: 0.5, y: 0.75, w: 0.5, h: 0.25 },
+    ] },
+    { name: '4곱하기 2', cells: [
+      { x: 0, y: 0, w: 0.25, h: 0.5 },
+      { x: 0.25, y: 0, w: 0.25, h: 0.5 },
+      { x: 0.5, y: 0, w: 0.25, h: 0.5 },
+      { x: 0.75, y: 0, w: 0.25, h: 0.5 },
+      { x: 0, y: 0.5, w: 0.25, h: 0.5 },
+      { x: 0.25, y: 0.5, w: 0.25, h: 0.5 },
+      { x: 0.5, y: 0.5, w: 0.25, h: 0.5 },
+      { x: 0.75, y: 0.5, w: 0.25, h: 0.5 },
+    ] },
+    { name: '위 3 중 3 아래 2', cells: [
+      { x: 0, y: 0, w: THIRD, h: THIRD },
+      { x: THIRD, y: 0, w: THIRD, h: THIRD },
+      { x: TWO_THIRDS, y: 0, w: THIRD, h: THIRD },
+      { x: 0, y: THIRD, w: THIRD, h: THIRD },
+      { x: THIRD, y: THIRD, w: THIRD, h: THIRD },
+      { x: TWO_THIRDS, y: THIRD, w: THIRD, h: THIRD },
+      { x: 0, y: TWO_THIRDS, w: 0.5, h: THIRD },
+      { x: 0.5, y: TWO_THIRDS, w: 0.5, h: THIRD },
+    ] },
+  ],
+  9: [
+    { name: '3곱하기 3', cells: [
+      { x: 0, y: 0, w: THIRD, h: THIRD },
+      { x: THIRD, y: 0, w: THIRD, h: THIRD },
+      { x: TWO_THIRDS, y: 0, w: THIRD, h: THIRD },
+      { x: 0, y: THIRD, w: THIRD, h: THIRD },
+      { x: THIRD, y: THIRD, w: THIRD, h: THIRD },
+      { x: TWO_THIRDS, y: THIRD, w: THIRD, h: THIRD },
+      { x: 0, y: TWO_THIRDS, w: THIRD, h: THIRD },
+      { x: THIRD, y: TWO_THIRDS, w: THIRD, h: THIRD },
+      { x: TWO_THIRDS, y: TWO_THIRDS, w: THIRD, h: THIRD },
+    ] },
+  ],
 };
+
+const PANEL_SOURCE_MAX = 2048;
+const EMPTY_PHOTOS = () => [null, null, null, null, null, null, null, null, null];
+const EMPTY_LAYOUT_IDX = () => ({ 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 });
 
 const EMPTY_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.3" fill="currentColor" stroke="none"></circle><path d="M4 16.5l4.2-3.4 3.1 2.4 2.4-1.8L20 17"></path></svg>`;
 
@@ -135,11 +204,11 @@ const state = {
   printId: '4x6',
   orient: 'portrait',
   split: 4,
-  layoutIdx: { 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 },
+  layoutIdx: EMPTY_LAYOUT_IDX(),
   gapId: 'thin',
   borderId: 'white',
   sizeId: '2048',
-  photos: [null, null, null, null, null, null],
+  photos: EMPTY_PHOTOS(),
   selected: null,
   resultUrl: null,
   resultFile: null,
@@ -170,6 +239,35 @@ export function coverRect(pw, ph, cw, ch, ox, oy) {
   const dw = pw * s;
   const dh = ph * s;
   return { dx: (cw - dw) * ox, dy: (ch - dh) * oy, dw, dh };
+}
+
+export function storedSourceSize(width, height, split) {
+  const long = Math.max(width, height);
+  if (split < 7 || long <= PANEL_SOURCE_MAX) {
+    return { w: width, h: height, shrink: false };
+  }
+  const scale = PANEL_SOURCE_MAX / long;
+  return {
+    w: Math.max(1, Math.round(width * scale)),
+    h: Math.max(1, Math.round(height * scale)),
+    shrink: true,
+  };
+}
+
+export function panelBitmapSize(photoW, photoH, rectW, rectH) {
+  const cover = coverRect(photoW, photoH, rectW, rectH, 0.5, 0.5);
+  let dw = cover.dw;
+  let dh = cover.dh;
+  const long = Math.max(dw, dh);
+  if (long > PANEL_SOURCE_MAX) {
+    const scale = PANEL_SOURCE_MAX / long;
+    dw *= scale;
+    dh *= scale;
+  }
+  const w = Math.max(1, Math.round(dw));
+  const h = Math.max(1, Math.round(dh));
+  if (w >= photoW && h >= photoH) return { w: photoW, h: photoH, shrink: false };
+  return { w, h, shrink: true };
 }
 
 function aspectOf(s) {
@@ -302,6 +400,71 @@ function loadImage(url) {
   });
 }
 
+async function drawableToJpeg(drawable, width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  try {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(drawable, 0, 0, width, height);
+    return await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+async function shrinkPhoto(photo) {
+  const target = storedSourceSize(photo.w, photo.h, state.split);
+  if (!target.shrink) return photo;
+  let bitmap = null;
+  try {
+    const response = await fetch(photo.url);
+    const blob = await response.blob();
+    bitmap = await createImageBitmap(blob, {
+      resizeWidth: target.w,
+      resizeHeight: target.h,
+      resizeQuality: 'high',
+      imageOrientation: 'from-image',
+    });
+  } catch (err) {
+    bitmap = null;
+  }
+  try {
+    let jpeg = null;
+    let width = target.w;
+    let height = target.h;
+    if (bitmap) {
+      width = bitmap.width || target.w;
+      height = bitmap.height || target.h;
+      jpeg = await drawableToJpeg(bitmap, width, height);
+    } else {
+      const img = await loadImage(photo.url);
+      jpeg = await drawableToJpeg(img, target.w, target.h);
+    }
+    if (!jpeg) return photo;
+    const url = URL.createObjectURL(jpeg);
+    URL.revokeObjectURL(photo.url);
+    return { url, w: width, h: height, ox: photo.ox, oy: photo.oy };
+  } catch (err) {
+    return photo;
+  } finally {
+    if (bitmap && typeof bitmap.close === 'function') {
+      try { bitmap.close(); } catch (err) { /* 이미 닫힌 비트맵 */ }
+    }
+  }
+}
+
+async function shrinkLoadedPhotos() {
+  for (let i = 0; i < state.photos.length; i += 1) {
+    const photo = state.photos[i];
+    if (!photo) continue;
+    const next = await shrinkPhoto(photo);
+    if (next !== photo) state.photos[i] = next;
+  }
+}
+
 async function photoFromBitmap(bitmap) {
   const canvas = document.createElement('canvas');
   canvas.width = bitmap.width;
@@ -410,7 +573,8 @@ async function onFilesChosen(event) {
   const loaded = [];
   let bad = 0;
   for (const file of files) {
-    const photo = await decodePhoto(file);
+    let photo = await decodePhoto(file);
+    if (photo && state.split >= 7) photo = await shrinkPhoto(photo);
     if (photo) loaded.push(photo);
     else bad += 1;
   }
@@ -743,6 +907,31 @@ async function imageOf(photo) {
   return img;
 }
 
+async function decodeForPanel(photo, rect) {
+  const img = await imageOf(photo);
+  const target = panelBitmapSize(photo.w, photo.h, rect.w, rect.h);
+  if (!target.shrink || typeof createImageBitmap !== 'function') {
+    return { image: img, w: photo.w, h: photo.h, close() {} };
+  }
+  try {
+    const bitmap = await createImageBitmap(img, {
+      resizeWidth: target.w,
+      resizeHeight: target.h,
+      resizeQuality: 'high',
+    });
+    return {
+      image: bitmap,
+      w: bitmap.width || target.w,
+      h: bitmap.height || target.h,
+      close() {
+        try { bitmap.close(); } catch (err) { /* 이미 닫힌 비트맵 */ }
+      },
+    };
+  } catch (err) {
+    return { image: img, w: photo.w, h: photo.h, close() {} };
+  }
+}
+
 async function composePng() {
   const output = computeOutput(state);
   const canvas = document.createElement('canvas');
@@ -757,20 +946,39 @@ async function composePng() {
     ctx.fillRect(0, 0, output.w, output.h);
     const gap = gapPixels(output.w, output.h);
     const layout = currentLayout();
-    const photos = [];
-    for (let i = 0; i < state.split; i += 1) photos.push(state.photos[i]);
-    const images = await Promise.all(photos.map((photo) => imageOf(photo)));
-    images.forEach((img, index) => {
-      const photo = photos[index];
-      const rect = cellPixels(layout.cells[index], output.w, output.h, gap);
-      const cover = coverRect(photo.w, photo.h, rect.w, rect.h, photo.ox, photo.oy);
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(rect.x, rect.y, rect.w, rect.h);
-      ctx.clip();
-      ctx.drawImage(img, rect.x + cover.dx, rect.y + cover.dy, cover.dw, cover.dh);
-      ctx.restore();
-    });
+    if (state.split >= 7) {
+      for (let index = 0; index < state.split; index += 1) {
+        const photo = state.photos[index];
+        const rect = cellPixels(layout.cells[index], output.w, output.h, gap);
+        const decoded = await decodeForPanel(photo, rect);
+        try {
+          const cover = coverRect(decoded.w, decoded.h, rect.w, rect.h, photo.ox, photo.oy);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(rect.x, rect.y, rect.w, rect.h);
+          ctx.clip();
+          ctx.drawImage(decoded.image, rect.x + cover.dx, rect.y + cover.dy, cover.dw, cover.dh);
+          ctx.restore();
+        } finally {
+          decoded.close();
+        }
+      }
+    } else {
+      const photos = [];
+      for (let i = 0; i < state.split; i += 1) photos.push(state.photos[i]);
+      const images = await Promise.all(photos.map((photo) => imageOf(photo)));
+      images.forEach((img, index) => {
+        const photo = photos[index];
+        const rect = cellPixels(layout.cells[index], output.w, output.h, gap);
+        const cover = coverRect(photo.w, photo.h, rect.w, rect.h, photo.ox, photo.oy);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(rect.x, rect.y, rect.w, rect.h);
+        ctx.clip();
+        ctx.drawImage(img, rect.x + cover.dx, rect.y + cover.dy, cover.dw, cover.dh);
+        ctx.restore();
+      });
+    }
     return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   } finally {
     canvas.width = 0;
@@ -861,13 +1069,13 @@ async function shareResult() {
 
 function resetFrame() {
   state.photos.forEach(releasePhoto);
-  state.photos = [null, null, null, null, null, null];
+  state.photos = EMPTY_PHOTOS();
   state.sizeMode = 'ratio';
   state.ratioId = '4:5';
   state.printId = '4x6';
   state.orient = 'portrait';
   state.split = 4;
-  state.layoutIdx = { 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+  state.layoutIdx = EMPTY_LAYOUT_IDX();
   state.gapId = 'thin';
   state.borderId = 'white';
   state.sizeId = '2048';
@@ -925,8 +1133,12 @@ function bind() {
     const btn = event.target.closest('[data-split]');
     if (!btn) return;
     const split = Number(btn.dataset.split);
-    if (split === state.split) return;
+    if (!LAYOUTS[split] || split === state.split) return;
     state.split = split;
+    if (split >= 7) {
+      shrinkLoadedPhotos().then(() => render()).catch(() => render());
+      return;
+    }
     render();
   });
 
